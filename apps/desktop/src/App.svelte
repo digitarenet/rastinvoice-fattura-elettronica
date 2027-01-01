@@ -16,6 +16,7 @@
     csv,
     direzione,
     filtra,
+    importoConSegno,
     indovinaPropri,
     type Ordinamento,
     type Sezione,
@@ -130,7 +131,7 @@
     return conta;
   });
   const totaleVisibili = $derived(
-    visibili.reduce((s, v) => s + (v.nota_credito ? -1 : 1) * Math.abs(Number(v.totale) || 0), 0),
+    visibili.reduce((s, v) => s + importoConSegno(v), 0),
   );
   const suggerito = $derived(indovinaPropri(esito.voci));
   // Clienti (emesse) o fornitori (ricevute) presenti nella sezione e nell'anno scelti, per il filtro

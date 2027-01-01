@@ -3,10 +3,15 @@
 //
 // Formattazione all'italiana per l'interfaccia.
 
-const euro = new Intl.NumberFormat("it-IT", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+/**
+ * Numero con due decimali e separatore delle migliaia anche a quattro cifre
+ * (1.234,50), come nei registri: Intl in italiano lo omette sotto 10.000.
+ */
+export function cifre(n: number): string {
+  const x = Math.abs(n) < 0.005 ? 0 : n;
+  const [intera, decimali] = Math.abs(x).toFixed(2).split(".");
+  return `${x < 0 ? "-" : ""}${intera.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${decimali}`;
+}
 
 /** Importo `1234.5` → `1.234,50`. Le stringhe vuote restano vuote. */
 export function importo(valore: string, divisa = "EUR"): string {
@@ -14,7 +19,7 @@ export function importo(valore: string, divisa = "EUR"): string {
   const n = Number(valore);
   if (Number.isNaN(n)) return valore;
   const simbolo = divisa === "EUR" ? "€ " : `${divisa} `;
-  return simbolo + euro.format(n);
+  return simbolo + cifre(n);
 }
 
 /** Data ISO `2026-11-03` → `03/11/2026`. */

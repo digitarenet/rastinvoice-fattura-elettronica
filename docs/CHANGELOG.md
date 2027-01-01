@@ -20,6 +20,7 @@ Novità, miglioramenti e correzioni di RastInvoice (fino alla 0.9.0 chiamato Rus
 ### Modificato
 - Pulsanti Stampa e PDF con etichetta e stile indicato.
 - Statistiche: soglie del forfettario della legge di bilancio 2027.
+- Clienti e fornitori: vendite e acquisti separati, totali IVA inclusa.
 - Su macOS i suggerimenti dei pulsanti indicano le scorciatoie con ⌘ e ⌥.
 
 ### Corretto
@@ -27,7 +28,8 @@ Novità, miglioramenti e correzioni di RastInvoice (fino alla 0.9.0 chiamato Rus
 - Statistiche: esclusi i documenti doppi, in valuta estera e le comunicazioni TD29.
 - Statistiche: IVA in inversione contabile a debito e a credito.
 - Statistiche: autofatture, scissione dei pagamenti e note di credito con importi negativi.
-- Statistiche: separatore delle migliaia negli importi.
+- Separatore delle migliaia in tutti gli importi.
+- Clienti e fornitori: note di credito in negativo, esclusi documenti doppi, in valuta estera e TD29.
 - Su macOS il pulsante Stampa non faceva nulla.
 
 ## 1.4.0

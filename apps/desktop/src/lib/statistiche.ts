@@ -8,8 +8,10 @@
 // contabile (TD16-TD19, TD22) valgono sia a debito sia a credito. Valori
 // indicativi: non sostituiscono i registri IVA né la liquidazione periodica.
 
-import type { RigaIva, Voce } from "./api";
+import type { Voce } from "./api";
 import { controparte, direzione } from "./archivio";
+import { cifre } from "./formato";
+import { AUTOFATTURE, INVERSIONE, documentiValidi, num, type Doc } from "./conteggi";
 
 export interface Somme {
   documenti: number;
@@ -132,10 +134,6 @@ export const SOGLIA_BOLLO = 5_000;
 
 const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
 
-/** Integrazioni e autofatture in inversione contabile: IVA a debito e a credito. */
-const INVERSIONE = new Set(["TD16", "TD17", "TD18", "TD19", "TD22"]);
-/** Autofatture per splafonamento e autoconsumo: IVA solo a debito. */
-const AUTOFATTURE = new Set(["TD21", "TD27"]);
 
 const NATURE: Record<string, string> = {
   N1: "Escluse",
@@ -149,46 +147,6 @@ const NATURE: Record<string, string> = {
 
 function vuote(): Somme {
   return { documenti: 0, imponibile: 0, imposta: 0, totale: 0, scissione: 0, differita: 0, ritenute: 0, contributi: 0 };
-}
-
-const num = (x: string | undefined) => Number(x) || 0;
-
-/** Documento con importi già con segno (note di credito negative). */
-interface Doc {
-  v: Voce;
-  segno: number;
-  imponibile: number;
-  imposta: number;
-  totale: number;
-  scissione: number;
-  differita: number;
-  ritenute: number;
-  contributi: number;
-  righe: RigaIva[];
-}
-
-function prepara(v: Voce): Doc {
-  // Una nota di credito con importi positivi riduce i totali; se chi l'ha
-  // emessa ha già messo importi negativi, il segno resta quello indicato.
-  const base = num(v.imponibile) + num(v.imposta);
-  const segno = v.nota_credito && base >= 0 ? -1 : 1;
-  const righe = v.righe_iva ?? [];
-  const perEsigibilita = (e: string) =>
-    righe.filter((r) => r.esigibilita === e).reduce((a, r) => a + num(r.imposta), 0);
-  // Indici delle versioni precedenti senza righe IVA: si usa il vecchio indicatore.
-  const scissione = righe.length ? perEsigibilita("S") : v.scissione ? num(v.imposta) : 0;
-  return {
-    v,
-    segno,
-    imponibile: segno * num(v.imponibile),
-    imposta: segno * num(v.imposta),
-    totale: segno * num(v.totale),
-    scissione: segno * scissione,
-    differita: segno * perEsigibilita("D"),
-    ritenute: segno * num(v.ritenute),
-    contributi: segno * num(v.contributi_integrativi),
-    righe,
-  };
 }
 
 function aggiungi(s: Somme, d: Doc, conImponibile = true) {
@@ -263,35 +221,8 @@ function riconosciRegime(codici: string[]): Regime {
   return "ordinario";
 }
 
-/** Chiave che identifica lo stesso documento letto da file diversi. */
-function impronta(v: Voce): string | null {
-  if (!v.numero || !v.data) return null;
-  return [v.tipo_documento, v.cedente.chiave, v.numero.trim().toUpperCase(), v.data].join("|");
-}
-
 export function calcola(voci: Voce[], propri: Set<string>, anno: number | null): Statistiche {
-  const esclusi = { duplicati: 0, valuta: 0, comunicazioni: 0 };
-  const visti = new Set<string>();
-  const docs: Doc[] = [];
-  for (const v of voci) {
-    const chiave = impronta(v);
-    if (chiave) {
-      if (visti.has(chiave)) {
-        esclusi.duplicati += 1;
-        continue;
-      }
-      visti.add(chiave);
-    }
-    if ((v.divisa || "EUR").toUpperCase() !== "EUR") {
-      esclusi.valuta += 1;
-      continue;
-    }
-    if (v.tipo_documento === "TD29") {
-      esclusi.comunicazioni += 1;
-      continue;
-    }
-    docs.push(prepara(v));
-  }
+  const { docs, esclusi } = documentiValidi(voci);
 
   // Autofatture: emesse e ricevute dall'utente stesso, oppure TD21 e TD27.
   const autofattura = (v: Voce) =>
@@ -430,13 +361,7 @@ export function calcola(voci: Voce[], propri: Set<string>, anno: number | null):
 }
 
 /** Importo in euro senza simbolo, con due decimali. */
-export function euro(n: number): string {
-  // Evita "-0,00" per i residui di arrotondamento.
-  const x = Math.abs(n) < 0.005 ? 0 : n;
-  // Separatore delle migliaia anche a quattro cifre (1.234,00), come nei registri.
-  const [intera, decimali] = Math.abs(x).toFixed(2).split(".");
-  return `${x < 0 ? "-" : ""}${intera.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${decimali}`;
-}
+export const euro = cifre;
 
 /** Importo abbreviato per gli assi (12,5k). */
 export function breve(n: number): string {

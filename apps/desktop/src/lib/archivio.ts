@@ -5,6 +5,7 @@
 // dall'interfaccia.
 
 import type { SoggettoBreve, Voce } from "./api";
+import { esclusioni, importiControparte, num, prepara, segno } from "./conteggi";
 
 export type Direzione = "ricevuta" | "emessa" | "sconosciuta";
 export type Sezione = "tutte" | "ricevute" | "emesse" | "da_leggere" | "contrassegnate" | "anomalie";
@@ -38,8 +39,7 @@ export function controparte(v: Voce, propri: Set<string>): SoggettoBreve {
 
 /** Importo con segno: le note di credito riducono i totali. */
 export function importoConSegno(v: Voce): number {
-  const n = Number(v.totale) || 0;
-  return v.nota_credito ? -Math.abs(n) : n;
+  return segno(v) * num(v.totale);
 }
 
 export interface Filtri {
@@ -96,15 +96,45 @@ export function filtra(
   return risultato.sort(confronto[f.ordinamento]);
 }
 
+/** Somme di un contatto in un ruolo; il totale è IVA inclusa. */
+export interface Importi {
+  documenti: number;
+  imponibile: number;
+  imposta: number;
+  totale: number;
+}
+
 export interface Contatto {
   chiave: string;
   nome: string;
   comune: string;
   ruoli: Set<Ruolo>;
   documenti: number;
-  totale: number;
+  /** Fatture emesse verso il contatto (cliente). */
+  vendite: Importi;
+  /** Fatture ricevute dal contatto (fornitore). */
+  acquisti: Importi;
   primo: string;
   ultimo: string;
+}
+
+export function importiVuoti(): Importi {
+  return { documenti: 0, imponibile: 0, imposta: 0, totale: 0 };
+}
+
+/**
+ * Aggiunge un documento alle somme con le stesse regole delle statistiche;
+ * i documenti esclusi (doppioni, altra valuta, TD29) contano solo nel
+ * numero dei documenti mostrati.
+ */
+export function aggiungiImporti(somme: Importi, v: Voce, escluso: boolean) {
+  if (escluso) return;
+  const x = importiControparte(prepara(v));
+  if (!x) return;
+  somme.documenti += 1;
+  somme.imponibile += x.imponibile;
+  somme.imposta += x.imposta;
+  somme.totale += x.totale;
 }
 
 /**
@@ -113,6 +143,7 @@ export interface Contatto {
  */
 export function rubrica(voci: Voce[], propri: Set<string>, dal = "", al = ""): Contatto[] {
   const mappa = new Map<string, Contatto>();
+  const esclusi = esclusioni(voci);
   for (const v of voci) {
     if (dal && v.data < dal) continue;
     if (al && v.data > al) continue;
@@ -124,12 +155,22 @@ export function rubrica(voci: Voce[], propri: Set<string>, dal = "", al = ""): C
       if (!s.chiave || propri.has(s.chiave)) continue;
       let c = mappa.get(s.chiave);
       if (!c) {
-        c = { chiave: s.chiave, nome: s.nome, comune: s.comune, ruoli: new Set(), documenti: 0, totale: 0, primo: v.data, ultimo: v.data };
+        c = {
+          chiave: s.chiave,
+          nome: s.nome,
+          comune: s.comune,
+          ruoli: new Set(),
+          documenti: 0,
+          vendite: importiVuoti(),
+          acquisti: importiVuoti(),
+          primo: v.data,
+          ultimo: v.data,
+        };
         mappa.set(s.chiave, c);
       }
       c.ruoli.add(ruolo);
       c.documenti += 1;
-      c.totale += importoConSegno(v);
+      aggiungiImporti(ruolo === "cliente" ? c.vendite : c.acquisti, v, esclusi.has(v.id));
       if (v.data && (!c.primo || v.data < c.primo)) c.primo = v.data;
       if (v.data > c.ultimo) {
         c.ultimo = v.data;

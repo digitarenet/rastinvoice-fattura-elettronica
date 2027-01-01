@@ -2,11 +2,21 @@
   Copyright (c) 2026 Andrea Re - info@digitare.net
   Autore: Andrea Re @ 2026 - info@digitare.net
 
-  Rubrica di clienti e fornitori ricavata dai documenti in archivio.
+  Rubrica di clienti e fornitori ricavata dai documenti in archivio. Vendite
+  e acquisti sono separati e seguono le regole delle statistiche: note di
+  credito in negativo, doppioni, altre valute e TD29 esclusi dai totali.
 -->
 <script lang="ts">
   import type { Voce } from "../lib/api";
-  import { rubrica, importoConSegno, type Contatto } from "../lib/archivio";
+  import {
+    aggiungiImporti,
+    importiVuoti,
+    importoConSegno,
+    rubrica,
+    type Contatto,
+    type Importi,
+  } from "../lib/archivio";
+  import { esclusioni, type MotivoEsclusione } from "../lib/conteggi";
   import { data, importo, iniziali } from "../lib/formato";
   import Icona from "./Icona.svelte";
 
@@ -38,7 +48,7 @@
     );
     const cmp: Record<typeof ordine, (a: Contatto, b: Contatto) => number> = {
       nome: (a, b) => a.nome.localeCompare(b.nome, "it", { sensitivity: "base" }),
-      totale: (a, b) => b.totale - a.totale,
+      totale: (a, b) => b.vendite.totale + b.acquisti.totale - (a.vendite.totale + a.acquisti.totale),
       recenti: (a, b) => b.ultimo.localeCompare(a.ultimo),
     };
     return elenco.sort(cmp[ordine]);
@@ -59,20 +69,28 @@
       : [],
   );
 
-  // Totali per anno del contatto selezionato, con imponibile e IVA.
+  // Motivi di esclusione dai totali, calcolati su tutto l'archivio come nelle statistiche.
+  const esclusi = $derived(esclusioni(voci));
+  const MOTIVI: Record<MotivoEsclusione, string> = {
+    duplicato: "documento presente più volte",
+    valuta: "valuta diversa dall'euro",
+    comunicazione: "comunicazione TD29",
+  };
+
+  // Totali per anno del contatto selezionato, separati tra vendite e acquisti.
   const perAnno = $derived.by(() => {
-    const m = new Map<number, { documenti: number; imponibile: number; imposta: number; totale: number }>();
+    const m = new Map<string, { anno: number; ruolo: "Vendite" | "Acquisti"; r: Importi }>();
+    if (!corrente) return [];
     for (const v of documenti) {
-      const segno = v.nota_credito ? -1 : 1;
-      const r = m.get(v.anno) ?? { documenti: 0, imponibile: 0, imposta: 0, totale: 0 };
-      r.documenti += 1;
-      r.imponibile += segno * Math.abs(Number(v.imponibile) || 0);
-      r.imposta += segno * Math.abs(Number(v.imposta) || 0);
-      r.totale += importoConSegno(v);
-      m.set(v.anno, r);
+      const ruolo = v.cessionario.chiave === corrente.chiave ? "Vendite" : "Acquisti";
+      const chiave = `${v.anno}|${ruolo}`;
+      const riga = m.get(chiave) ?? { anno: v.anno, ruolo, r: importiVuoti() };
+      aggiungiImporti(riga.r, v, esclusi.has(v.id));
+      m.set(chiave, riga);
     }
-    return [...m.entries()].sort((a, b) => b[0] - a[0]);
+    return [...m.values()].sort((a, b) => b.anno - a.anno || a.ruolo.localeCompare(b.ruolo, "it") * -1);
   });
+  const entrambi = $derived(corrente !== null && corrente.ruoli.size > 1);
 
   function etichettaChiave(c: string): string {
     return c.startsWith("CF:") ? `C.F. ${c.slice(3)}` : `P.IVA ${c}`;
@@ -97,7 +115,7 @@
         <small class="text-secondary-ri">{contatti.length} {contatti.length === 1 ? "contatto" : "contatti"}</small>
         <select class="form-select form-select-sm w-auto" bind:value={ordine} aria-label="Ordina">
           <option value="nome">Nome A-Z</option>
-          <option value="totale">Totale</option>
+          <option value="totale">Totale IVA inclusa</option>
           <option value="recenti">Più recenti</option>
         </select>
       </div>
@@ -113,7 +131,10 @@
                 {[...c.ruoli].map((r) => (r === "cliente" ? "Cliente" : "Fornitore")).join(" e ")} · {c.documenti} doc.
               </small>
             </span>
-            <span class="importo">{importo(c.totale.toFixed(2))}</span>
+            <span class="importo" title="Totale IVA inclusa">
+              {#if c.ruoli.has("cliente")}<span class="voce-importo">{importo(c.vendite.totale.toFixed(2))}{#if c.ruoli.size > 1}<small>{" "}vendite</small>{/if}</span>{/if}
+              {#if c.ruoli.has("fornitore")}<span class="voce-importo">{importo(c.acquisti.totale.toFixed(2))}{#if c.ruoli.size > 1}<small>{" "}acquisti</small>{/if}</span>{/if}
+            </span>
           </button>
         </li>
       {:else}
@@ -139,7 +160,12 @@
 
       <div class="riquadri">
         <div class="riquadro"><span>Documenti</span><strong>{documenti.length}</strong></div>
-        <div class="riquadro"><span>Totale</span><strong>{importo(corrente.totale.toFixed(2))}</strong></div>
+        {#if corrente.ruoli.has("cliente")}
+          <div class="riquadro"><span>Vendite IVA inclusa</span><strong>{importo(corrente.vendite.totale.toFixed(2))}</strong></div>
+        {/if}
+        {#if corrente.ruoli.has("fornitore")}
+          <div class="riquadro"><span>Acquisti IVA inclusa</span><strong>{importo(corrente.acquisti.totale.toFixed(2))}</strong></div>
+        {/if}
         <div class="riquadro"><span>Primo</span><strong>{data(corrente.primo)}</strong></div>
         <div class="riquadro"><span>Ultimo</span><strong>{data(corrente.ultimo)}</strong></div>
       </div>
@@ -148,12 +174,13 @@
         <h3 class="h6 mt-4">Per anno</h3>
         <table class="table table-sm per-anno">
           <thead>
-            <tr><th>Anno</th><th class="text-end">Documenti</th><th class="text-end">Imponibile</th><th class="text-end">IVA</th><th class="text-end">Totale</th></tr>
+            <tr><th>Anno</th>{#if entrambi}<th>Tipo</th>{/if}<th class="text-end">Documenti</th><th class="text-end">Imponibile</th><th class="text-end">IVA</th><th class="text-end">Totale IVA inclusa</th></tr>
           </thead>
           <tbody>
-            {#each perAnno as [anno, r] (anno)}
+            {#each perAnno as { anno, ruolo, r } (`${anno}|${ruolo}`)}
               <tr>
                 <td><strong>{anno || "—"}</strong></td>
+                {#if entrambi}<td>{ruolo}</td>{/if}
                 <td class="text-end">{r.documenti}</td>
                 <td class="text-end">{importo(r.imponibile.toFixed(2))}</td>
                 <td class="text-end">{importo(r.imposta.toFixed(2))}</td>
@@ -162,12 +189,16 @@
             {/each}
           </tbody>
         </table>
+        <p class="text-secondary-ri nota-importi">
+          Note di credito in negativo; esclusi i documenti presenti più volte, in altra valuta e le comunicazioni TD29.
+          Per le integrazioni in inversione contabile conta solo l'imponibile.
+        </p>
       {/if}
 
       <h3 class="h6 mt-4">Documenti</h3>
       <table class="table table-sm table-hover">
         <thead>
-          <tr><th>Data</th><th>Numero</th><th>Tipo</th><th>Ruolo</th><th class="text-end">Totale</th></tr>
+          <tr><th>Data</th><th>Numero</th><th>Tipo</th><th>Ruolo</th><th class="text-end">Totale IVA inclusa</th></tr>
         </thead>
         <tbody>
           {#each documenti as v (v.id)}
@@ -176,7 +207,10 @@
               <td>{v.numero}</td>
               <td title={v.tipo_documento}>{v.descrizione_tipo || v.tipo_documento}</td>
               <td>{v.cedente.chiave === corrente.chiave ? "Fornitore" : "Cliente"}</td>
-              <td class="text-end">{importo(v.totale, v.divisa)}</td>
+              <td class="text-end">
+                {v.totale ? importo(importoConSegno(v).toFixed(2), v.divisa) : ""}
+                {#if esclusi.has(v.id)}<div class="escluso">non nei totali: {MOTIVI[esclusi.get(v.id)!]}</div>{/if}
+              </td>
             </tr>
           {/each}
         </tbody>
@@ -196,6 +230,21 @@
 </div>
 
 <style>
+  .voce-importo {
+    display: block;
+    text-align: right;
+  }
+  .voce-importo small {
+    font-weight: 400;
+    color: var(--ri-testo-2);
+  }
+  .escluso {
+    font-size: 0.75rem;
+    color: var(--ri-testo-2);
+  }
+  .nota-importi {
+    font-size: 0.8rem;
+  }
   .rubrica {
     display: grid;
     grid-template-columns: 380px 1fr;
