@@ -28,7 +28,7 @@
     { nome: 'ureq', autori: 'Martin Algesten', licenza: 'MIT / Apache-2.0' },
     { nome: 'printpdf', autori: 'Felix Schütt', licenza: 'MIT' },
     { nome: 'ttf-parser', autori: 'Yevhenii Reizner', licenza: 'MIT / Apache-2.0' },
-    { nome: 'fatturapa', autori: 'Luca Cappelletti', licenza: 'MIT' },
+    { nome: 'fatturapa, postacert', autori: 'Luca Cappelletti', licenza: 'MIT' },
     { nome: 'x509-cert, der', autori: 'RustCrypto Developers', licenza: 'MIT / Apache-2.0' },
     { nome: 'jiff', autori: 'Andrew Gallant', licenza: 'MIT / Unlicense' },
     { nome: 'zip', autori: 'Mathijs van de Nes, Marli Frost, Ryan Levick, Chris Hennick', licenza: 'MIT' },
@@ -124,9 +124,8 @@
       {/each}
     </tbody>
   </table>
-  <p class="piccolo">La verifica del certificatore accreditato AgID usa la libreria fatturapa di Luca Cappelletti
-    (Copyright (c) 2026 Luca Cappelletti, licenza MIT); il controllo della revoca segue l'impostazione della sua
-    libreria postacert (licenza MIT).</p>
+  <p class="piccolo">La verifica del certificatore accreditato AgID usa la libreria fatturapa e quella delle PEC la
+    libreria postacert, entrambe di Luca Cappelletti (Copyright (c) 2026 Luca Cappelletti, licenza MIT).</p>
   <p class="piccolo">La vista AssoSoftware usa il foglio di stile pubblicato da AssoSoftware, scaricato dal sito
     dell'associazione. L'interfaccia è realizzata con Bootstrap Italia, il kit ufficiale del design system di
     Designers Italia, e ne segue le linee guida.</p>

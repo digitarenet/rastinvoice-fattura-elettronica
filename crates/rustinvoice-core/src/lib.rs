@@ -17,6 +17,7 @@ pub mod firma;
 pub mod modello;
 pub mod p7m;
 pub mod parser;
+pub mod pec;
 pub mod revoca;
 pub mod xml;
 

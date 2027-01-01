@@ -91,6 +91,7 @@ del Microsoft Store è firmata, non mostra avvisi e si aggiorna da sola.
 - **Controlli formali e di calcolo** con i codici di errore del Sistema di Interscambio: totali, IVA, partite IVA,
   codici fiscali, IBAN.
 - **Verifica della firma**: integrità, firmatario, certificatore accreditato AgID e revoca del certificato.
+- **Verifica delle PEC**: firma del gestore sulle email PEC da cui provengono le fatture.
 
 **Allegati**
 - Visualizzatore integrato per PDF, immagini, Word (`.docx`), Excel e ODS, CSV, testo, HTML e archivi zip,
@@ -123,8 +124,8 @@ del Microsoft Store è firmata, non mostra avvisi e si aggiorna da sola.
   fino al 200% (vedi [Accessibilità](#accessibilità)).
 - Riga di comando per uso in script e integrazioni (vedi [Riga di comando](#riga-di-comando)).
 - Controllo facoltativo delle nuove versioni, disattivato in modo predefinito. Oltre a questo, Internet serve
-  solo per il download del foglio di stile e, aprendo i dettagli della firma, per l'elenco dei certificatori
-  AgID e le liste dei certificati revocati (nessun dato della fattura viene inviato).
+  solo per il download del foglio di stile e, aprendo i dettagli della firma o della PEC, per l'elenco dei
+  certificatori AgID e le liste dei certificati revocati (nessun dato della fattura viene inviato).
 
 **Distribuzione**
 - **Windows:** [Microsoft Store](https://apps.microsoft.com/detail/9P4DGT99P024?hl=it-IT&gl=IT), gratuito: il pacchetto MSIX (`store/microsoft/msix.ps1`) viene
@@ -195,7 +196,7 @@ testo selezionabile. Si può anche stampare o salvare in HTML.
 **Serve una connessione a Internet o un account?**
 No. Le fatture restano sul computer e non vengono inviate a nessun server. Internet serve solo, se lo si chiede,
 per scaricare il foglio di stile ufficiale, controllare le nuove versioni o verificare certificatore e revoca
-della firma. Senza connessione questi due controlli risultano "non verificabili".
+delle firme e delle PEC. Senza connessione questi controlli risultano "non verificabili".
 
 **Si possono vedere le fatture scaricate dal cassetto fiscale o ricevute via PEC?**
 Sì: si possono aprire i file scaricati dal portale Fatture e Corrispettivi dell'Agenzia delle Entrate, gli
@@ -332,6 +333,7 @@ Si ringraziano gli autori delle librerie open source su cui si basa il progetto.
 | [printpdf](https://github.com/fschutt/printpdf) | Felix Schütt | MIT |
 | [ttf-parser](https://github.com/harfbuzz/ttf-parser) | Yevhenii Reizner | MIT / Apache-2.0 |
 | [fatturapa](https://github.com/LucaCappelletti94/fatturapa) | Luca Cappelletti | MIT |
+| [postacert](https://github.com/LucaCappelletti94/postacert) | Luca Cappelletti | MIT |
 | [x509-cert, der](https://github.com/RustCrypto/formats) | RustCrypto Developers | MIT / Apache-2.0 |
 | [jiff](https://github.com/BurntSushi/jiff) | Andrew Gallant | MIT / Unlicense |
 | [zip](https://github.com/zip-rs/zip2) | Mathijs van de Nes, Marli Frost, Ryan Levick, Chris Hennick | MIT |
@@ -353,10 +355,11 @@ tipografia Titillium Web, palette e icone ufficiali, componenti (pulsanti, campi
 Gli elementi propri di un'applicazione desktop (elenco documenti, anteprima, grafici) sono costruiti con gli
 stessi colori, caratteri e spaziature.
 
-La verifica della catena fino ai certificatori accreditati AgID usa la libreria
-[fatturapa](https://github.com/LucaCappelletti94/fatturapa) di Luca Cappelletti (Copyright (c) 2026 Luca
-Cappelletti, licenza MIT). Il controllo della revoca segue l'impostazione della sua libreria
-[postacert](https://github.com/LucaCappelletti94/postacert) (licenza MIT). Grazie a Luca per averle segnalate.
+La verifica delle firme fino ai certificatori accreditati AgID usa la libreria
+[fatturapa](https://github.com/LucaCappelletti94/fatturapa) e quella delle PEC la libreria
+[postacert](https://github.com/LucaCappelletti94/postacert), entrambe di Luca Cappelletti (Copyright (c) 2026
+Luca Cappelletti, licenza MIT); il controllo della revoca delle firme ne segue l'impostazione. Grazie a Luca
+per averle segnalate.
 
 L'elenco completo delle dipendenze, incluse quelle indirette, si ottiene con `cargo tree` e `npm ls`.
 

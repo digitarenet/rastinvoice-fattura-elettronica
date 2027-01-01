@@ -125,6 +125,14 @@ export interface ControlloFirma {
   dettaglio: string;
 }
 
+/** Esito della verifica della firma del gestore su una PEC. */
+export interface EsitoPec {
+  esito: "valida" | "non_valida" | "non_verificabile";
+  dettaglio: string;
+  gestore: string;
+  oggetto: string;
+}
+
 export interface Firmatario {
   livello: number;
   esito: "valida" | "non_valida" | "non_verificabile";
@@ -193,6 +201,8 @@ export const api = {
     invoke<Dettaglio>("dettaglio", { file, corpo }),
   /** Verifica anche certificatore accreditato e revoca (usa Internet). */
   verificaFirme: (file: string) => invoke<Firmatario[]>("verifica_firme", { file }),
+  /** Firma del gestore della PEC da cui proviene il documento (null se non è una PEC). */
+  verificaPec: (file: string) => invoke<EsitoPec | null>("verifica_pec", { file }),
   /** Chiede dove salvare e salva; restituisce false se l'utente annulla. */
   salvaAllegato: (file: string, corpo: number, indice: number) =>
     invoke<boolean>("salva_allegato", { file, corpo, indice }),

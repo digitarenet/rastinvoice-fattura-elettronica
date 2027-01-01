@@ -9,6 +9,7 @@ Novità, miglioramenti e correzioni di RastInvoice (fino alla 0.9.0 chiamato Rus
 - Fatture allegate ai messaggi Outlook .msg, comprese le PEC.
 - PDF della fattura anche con lo stile AssoSoftware.
 - Verifica del certificatore accreditato AgID e della revoca delle firme.
+- Verifica della firma del gestore sulle email PEC.
 
 ### Modificato
 - Pulsanti Stampa e PDF con etichetta e stile indicato.

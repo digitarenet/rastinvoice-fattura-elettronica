@@ -257,6 +257,36 @@ async fn verifica_firme(
     .map_err(|e| e.to_string())?
 }
 
+/// Verifica la firma del gestore sulla PEC da cui proviene il documento
+/// (percorso virtuale `posta.eml!/postacert.eml!/fattura.xml`). `None` se il
+/// documento non proviene da una PEC.
+#[tauri::command]
+async fn verifica_pec(
+    stato: tauri::State<'_, Stato>,
+    file: String,
+) -> Result<Option<rustinvoice_core::pec::EsitoPec>, String> {
+    let dir = stato.dir_dati.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let parti: Vec<&str> = file.split("!/").collect();
+        for i in 0..parti.len().saturating_sub(1) {
+            let contenitore = parti[..=i].join("!/");
+            if !contenitore.to_lowercase().ends_with(".eml") {
+                continue;
+            }
+            let byte =
+                rustinvoice_core::contenitori::leggi(&contenitore).map_err(|e| e.to_string())?;
+            if let Some(esito) =
+                rustinvoice_core::pec::verifica(&byte, &mut |url| firme_online::crl(&dir, url))
+            {
+                return Ok(Some(esito));
+            }
+        }
+        Ok(None)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Indice speciale degli allegati: indica il PDF della fattura stessa, generato
 /// al momento. Così visualizzatore, salvataggio e apertura esterna degli
 /// allegati funzionano anche per il PDF senza comandi a parte.
@@ -865,6 +895,7 @@ pub fn avvia() {
             scansiona,
             dettaglio,
             verifica_firme,
+            verifica_pec,
             salva_allegato,
             apri_allegato,
             apri_cartella,

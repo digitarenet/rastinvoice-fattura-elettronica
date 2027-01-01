@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
   import { untrack } from "svelte";
-  import { api, type Dettaglio, type Firmatario, type Voce } from "../lib/api";
+  import { api, type Dettaglio, type EsitoPec, type Firmatario, type Voce } from "../lib/api";
   import * as xslt from "../lib/xslt";
   import { formatta, type Riga } from "../lib/xmlformato";
   import { infoSigla, statoAttuale } from "../lib/sdi";
@@ -247,6 +247,37 @@
     return f.esito;
   }
 
+  // Firma del gestore PEC, per i documenti estratti da un'email PEC:
+  // verificata all'apertura del pannello, una volta per documento.
+  const daEmail = $derived(/\.eml!\//i.test(voce.file));
+  let pecAperta = $state(false);
+  let pec = $state<{ file: string; esito: EsitoPec | null } | null>(null);
+  let pecInCorso = $state("");
+  $effect(() => {
+    const file = voce.file;
+    if (!pecAperta || !daEmail || pec?.file === file || pecInCorso === file) return;
+    pecInCorso = file;
+    api
+      .verificaPec(file)
+      .then((esito) => {
+        if (voce.file === file) pec = { file, esito };
+      })
+      .catch((e) => {
+        if (voce.file === file)
+          pec = { file, esito: { esito: "non_verificabile", dettaglio: String(e), gestore: "", oggetto: "" } };
+      })
+      .finally(() => {
+        if (pecInCorso === file) pecInCorso = "";
+      });
+  });
+  const pecCorrente = $derived(pec?.file === voce.file ? pec.esito : undefined);
+  const etichettaPec = $derived.by(() => {
+    const p = pecCorrente;
+    if (!p) return "Verifica PEC";
+    const base = p.esito === "valida" ? "PEC valida" : p.esito === "non_valida" ? "PEC NON valida" : "PEC non verificabile";
+    return p.gestore ? `${base} · ${p.gestore}` : base;
+  });
+
   function etichettaControllo(e: string): string {
     return e === "valida" ? "esito-valida" : e === "non_valida" ? "esito-non_valida" : "esito-non_verificabile";
   }
@@ -398,7 +429,7 @@
     </div>
   </div>
 
-  {#if dettaglio && (dettaglio.firmato || allegati.length > 0 || dettaglio.controlli.length > 0 || ultimaNotifica)}
+  {#if dettaglio && (dettaglio.firmato || daEmail || allegati.length > 0 || dettaglio.controlli.length > 0 || ultimaNotifica)}
     <div class="info">
       {#if ultimaNotifica}
         {@const i = infoSigla(ultimaNotifica)}
@@ -413,6 +444,13 @@
           title="Mostra i dettagli della firma">
           <Icona nome={esitoFirme === "non_valida" ? "it-warning-circle" : "it-file-signed"} dimensione="xs" />
           {etichettaFirme}
+        </button>
+      {/if}
+      {#if daEmail && pecCorrente !== null}
+        <button class="chip-ri firma-{pecCorrente?.esito ?? 'pec'}" onclick={() => (pecAperta = !pecAperta)} aria-expanded={pecAperta}
+          title="Mostra la verifica della PEC">
+          <Icona nome={pecCorrente?.esito === "non_valida" ? "it-warning-circle" : "it-mail"} dimensione="xs" />
+          {etichettaPec}
         </button>
       {/if}
       {#if dettaglio.controlli.length > 0}
@@ -467,6 +505,27 @@
       <p class="nota">
         Controlli formali e di calcolo basati sulle specifiche pubbliche del Sistema di Interscambio: aiutano a individuare
         le anomalie più comuni, ma non sostituiscono i controlli dello SdI.
+      </p>
+    </div>
+  {/if}
+
+  {#if dettaglio && pecAperta && daEmail && pecCorrente !== null}
+    <div class="pannello-firme">
+      {#if pecCorrente}
+        <div class="firma-voce firma-{pecCorrente.esito}">
+          <div class="d-flex justify-content-between gap-3">
+            <strong>{pecCorrente.gestore || "Gestore PEC"}</strong>
+            <span class="esito">{pecCorrente.esito === "valida" ? "PEC valida" : pecCorrente.esito === "non_valida" ? "PEC NON valida" : "Non verificabile"}</span>
+          </div>
+          <div>{pecCorrente.dettaglio}</div>
+          {#if pecCorrente.oggetto}<dl><dt>Oggetto</dt><dd>{pecCorrente.oggetto}</dd></dl>{/if}
+        </div>
+      {:else}
+        <p class="mb-2 text-secondary-ri">Verifica della PEC in corso…</p>
+      {/if}
+      <p class="nota">
+        La verifica controlla la firma del gestore PEC, il certificato rilasciato da AgID ai gestori e la sua revoca.
+        L'elenco dei certificati revocati si scarica da Internet: senza connessione la verifica risulta non verificabile.
       </p>
     </div>
   {/if}
@@ -647,6 +706,9 @@
   }
   .chip-ri.firma-non_valida :global(.icon) {
     fill: var(--ri-errore);
+  }
+  .chip-ri.firma-pec {
+    color: var(--ri-testo);
   }
   .chip-ri.firma-non_verificabile {
     color: var(--ri-avviso);

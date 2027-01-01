@@ -5,12 +5,12 @@ Cose da fare. Quelle completate passano nel [registro delle modifiche](docs/CHAN
 ## 1.5.0
 
 - PDF con il foglio di stile scelto (Moderna o AssoSoftware)
-- Verifica delle email PEC
 - macOS: versione per Intel completa
 
 ## Dopo la 1.5.0
 
 - Validazione XSD completa
+- Verifica delle fatture firmate in formato XAdES
 - Prove con VoiceOver e accessibilità dichiarata conforme
 - Mac App Store
 - Flathub

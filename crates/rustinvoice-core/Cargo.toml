@@ -30,6 +30,7 @@ fatturapa.workspace = true
 x509-cert.workspace = true
 der.workspace = true
 jiff.workspace = true
+postacert.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
