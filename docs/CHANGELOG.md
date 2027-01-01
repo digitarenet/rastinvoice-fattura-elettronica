@@ -19,6 +19,7 @@ Novità, miglioramenti e correzioni di RastInvoice (fino alla 0.9.0 chiamato Rus
 
 ### Modificato
 - Pulsanti Stampa e PDF con etichetta e stile indicato.
+- Su macOS i suggerimenti dei pulsanti indicano le scorciatoie con ⌘ e ⌥.
 
 ### Corretto
 - Ctrl+P stampa la fattura mostrata.
@@ -26,6 +27,7 @@ Novità, miglioramenti e correzioni di RastInvoice (fino alla 0.9.0 chiamato Rus
 - Statistiche: IVA in inversione contabile a debito e a credito.
 - Statistiche: autofatture, scissione dei pagamenti e note di credito con importi negativi.
 - Statistiche: separatore delle migliaia negli importi.
+- Su macOS il pulsante Stampa non faceva nulla.
 
 ## 1.4.0
 

@@ -32,8 +32,8 @@ Gli incassi sono da dichiarare: conviene sentire il commercialista.
 Le app del Mac App Store girano nella sandbox di Apple. In RastInvoice è già tutto pronto:
 
 - un file di entitlements con `com.apple.security.app-sandbox`,
-  `com.apple.security.files.user-selected.read-write`, `com.apple.security.network.client` e
-  `com.apple.security.files.bookmarks.app-scope`;
+  `com.apple.security.files.user-selected.read-write`, `com.apple.security.network.client`,
+  `com.apple.security.files.bookmarks.app-scope` e `com.apple.security.print`;
 - per ogni cartella d'archivio e ogni file singolo l'app salva un **segnalibro di sicurezza**
   (security-scoped bookmark) in `segnalibri.json` e lo riattiva a ogni avvio, altrimenti dopo il riavvio la
   sandbox negherebbe l'accesso (`apps/desktop/src-tauri/src/segnalibri.rs`);
@@ -69,5 +69,7 @@ locale con la sandbox attiva: serve a provare l'app come girerà dallo Store. I 
 ## Stato
 
 La compilazione dell'app universale con `store/apple/build.sh` è stata provata su un Mac Intel il 12 novembre 2026
-(serve Rust installato con rustup: quello di Homebrew compila solo per l'architettura del Mac in uso). La
-sandbox (punto 2) è pronta dalla versione 1.2.0. Mancano i certificati e la scheda in App Store Connect.
+e di nuovo il 1° gennaio 2027 con la 1.5.0 (serve Rust installato con rustup: quello di Homebrew compila solo per
+l'architettura del Mac in uso). La sandbox (punto 2) è pronta dalla versione 1.2.0; dalla 1.5.0 ha anche il permesso
+di stampa (`com.apple.security.print`). Su macOS stampa e PDF AssoSoftware usano il motore di stampa di WebKit
+(macOS 11 e successivi). Mancano l'iscrizione, i certificati e la scheda in App Store Connect.

@@ -23,6 +23,7 @@
   import { data, dataOra, importo, iniziali } from "./lib/formato";
   import { SIGLE_NOTE, chiaveFattura, indiceFatture, indiceNotifiche, infoSigla, notificheDi } from "./lib/sdi";
   import { modale } from "./lib/modale";
+  import { alt, ctrl as tastoCtrl } from "./lib/tasti";
   import Icona from "./componenti/Icona.svelte";
   import Anteprima from "./componenti/Anteprima.svelte";
   import Rubrica from "./componenti/Rubrica.svelte";
@@ -594,23 +595,23 @@
       </div>
       <div class="navigazione">
         <button class="btn btn-xs btn-testata btn-nav" onclick={tornaIndietro} disabled={passiIndietro.length === 0}
-          title="Indietro (Alt+freccia sinistra)" aria-label="Indietro"><Icona nome="it-arrow-left" /></button>
+          title="Indietro ({alt('freccia sinistra')})" aria-label="Indietro"><Icona nome="it-arrow-left" /></button>
         <button class="btn btn-xs btn-testata btn-nav" onclick={vaiAvanti} disabled={passiAvanti.length === 0}
-          title="Avanti (Alt+freccia destra)" aria-label="Avanti"><Icona nome="it-arrow-right" /></button>
+          title="Avanti ({alt('freccia destra')})" aria-label="Avanti"><Icona nome="it-arrow-right" /></button>
       </div>
       <div class="cerca">
         <Icona nome="it-search" />
         <input
           bind:this={campoRicerca}
           type="search"
-          placeholder="Cerca per numero, soggetto, P.IVA, descrizione, importo... (Ctrl+F)"
+          placeholder="Cerca per numero, soggetto, P.IVA, descrizione, importo... ({tastoCtrl('F')})"
           bind:value={ricerca}
           oninput={() => (vista = "documenti")}
           aria-label="Ricerca"
         />
       </div>
       <div class="comandi">
-        <button class="btn btn-xs btn-testata" onclick={apriFile} title="Apri file (Ctrl+O)"><Icona nome="it-file" /> Apri file</button>
+        <button class="btn btn-xs btn-testata" onclick={apriFile} title="Apri file ({tastoCtrl('O')})"><Icona nome="it-file" /> Apri file</button>
         <button class="btn btn-xs btn-testata" onclick={aggiungiCartella}><Icona nome="it-folder" /> Aggiungi cartella</button>
         <button class="btn btn-xs btn-testata" onclick={scansiona} title="Rileggi le cartelle" aria-label="Rileggi le cartelle" disabled={scansione}>
           <Icona nome="it-refresh" classe={scansione ? "gira" : ""} />

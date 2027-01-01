@@ -49,10 +49,11 @@ gtk = "0.18"
 webview2-com = "0.39"
 windows = "0.62"
 
-# Segnalibri di sicurezza per la sandbox del Mac App Store (vedi src/segnalibri.rs).
+# Segnalibri di sicurezza per la sandbox del Mac App Store (vedi src/segnalibri.rs)
+# e stampa su file PDF della pagina del foglio di stile (vedi src/pdf_foglio.rs).
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", features = ["NSArray", "NSData", "NSError", "NSString", "NSURL"] }
+objc2-foundation = { version = "0.3", features = ["NSArray", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSString", "NSURL"] }
 
 [features]
 # Predefinita: l'interfaccia compilata (cartella dist) è inclusa nell'eseguibile,

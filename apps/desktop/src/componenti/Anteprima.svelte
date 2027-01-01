@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
   import { untrack } from "svelte";
+  import { ctrl, mac } from "../lib/tasti";
   import { api, type Dettaglio, type EsitoPec, type Firmatario, type Voce } from "../lib/api";
   import * as xslt from "../lib/xslt";
   import { formatta, type Riga } from "../lib/xmlformato";
@@ -310,6 +311,13 @@
   const righeXml = $derived<Riga[] | null>(dettaglio && scheda === "xml" && xmlFormattato ? formatta(dettaglio.xml) : null);
 
   function stampa() {
+    // Su macOS print() dentro l'iframe non fa nulla: stampa il programma,
+    // con la finestra di stampa del sistema.
+    if (mac) {
+      const html = scheda === "standard" ? htmlStandard : dettaglio?.html;
+      if (html) api.stampaPagina(html).catch((e) => onErrore(`Impossibile stampare: ${e}`));
+      return;
+    }
     // Si stampa sempre a grandezza naturale.
     applicaZoom(1);
     cornice?.contentWindow?.focus();
@@ -326,7 +334,7 @@
   // integrato, da cui si salva o si apre con il programma predefinito.
   // Moderna: generato dal programma. AssoSoftware: la pagina del foglio di
   // stile stampata su file dal motore web del sistema; dove non si può
-  // (macOS) si apre la finestra di stampa, che ha già il pulsante PDF.
+  // (macOS prima della 11) si apre la finestra di stampa, che ha il pulsante PDF.
   // Gli indici speciali indicano al visualizzatore quale PDF mostrare.
   const INDICE_PDF_FATTURA = 999_999;
   const INDICE_PDF_FOGLIO = 999_998;
@@ -407,9 +415,9 @@
     </div>
     <div class="azioni">
       <div class="zoom" role="group" aria-label="Zoom">
-        <button class="btn btn-xs btn-link" title="Riduci (Ctrl -)" aria-label="Riduci" onclick={() => cambiaZoom(-1)} disabled={zoom <= LIVELLI_ZOOM[0]}>−</button>
-        <button class="btn btn-xs btn-link percentuale" title="Dimensione reale (Ctrl 0)" aria-label="{Math.round(zoom * 100)}%, dimensione reale" onclick={() => cambiaZoom(0)}>{Math.round(zoom * 100)}%</button>
-        <button class="btn btn-xs btn-link" title="Ingrandisci (Ctrl +)" aria-label="Ingrandisci" onclick={() => cambiaZoom(1)} disabled={zoom >= LIVELLI_ZOOM[LIVELLI_ZOOM.length - 1]}>+</button>
+        <button class="btn btn-xs btn-link" title="Riduci ({ctrl('−')})" aria-label="Riduci" onclick={() => cambiaZoom(-1)} disabled={zoom <= LIVELLI_ZOOM[0]}>−</button>
+        <button class="btn btn-xs btn-link percentuale" title="Dimensione reale ({ctrl('0')})" aria-label="{Math.round(zoom * 100)}%, dimensione reale" onclick={() => cambiaZoom(0)}>{Math.round(zoom * 100)}%</button>
+        <button class="btn btn-xs btn-link" title="Ingrandisci ({ctrl('+')})" aria-label="Ingrandisci" onclick={() => cambiaZoom(1)} disabled={zoom >= LIVELLI_ZOOM[LIVELLI_ZOOM.length - 1]}>+</button>
       </div>
       {#if scheda === "xml"}
         <button class="btn btn-xs btn-link interruttore" aria-pressed={xmlFormattato} title="Alterna tra XML formattato e testo originale del file"
@@ -422,7 +430,7 @@
         <Icona nome="it-mail" />
       </button>
       {#if scheda !== "xml"}
-        <button class="btn btn-xs btn-link con-testo" title="Stampa la fattura con lo stile {nomeStile} (Ctrl+P)" aria-label="Stampa con lo stile {nomeStile}"
+        <button class="btn btn-xs btn-link con-testo" title="Stampa la fattura con lo stile {nomeStile} ({ctrl('P')})" aria-label="Stampa con lo stile {nomeStile}"
           disabled={scheda === "standard" && !htmlStandard} onclick={stampa}>
           <Icona nome="it-print" /><span>Stampa</span>
         </button>

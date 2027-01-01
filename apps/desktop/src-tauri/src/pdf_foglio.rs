@@ -9,8 +9,9 @@
 // fa stampare direttamente su file:
 // - Linux: WebKitGTK, stampa su file PDF senza finestra di dialogo;
 // - Windows: WebView2, PrintToPdf;
-// - macOS: non ancora disponibile, l'interfaccia apre la finestra di stampa
-//   del sistema, che ha già il pulsante PDF.
+// - macOS: WKWebView, operazione di stampa salvata su file (macOS 11 e
+//   successivi; sulle versioni precedenti l'interfaccia apre la finestra di
+//   stampa del sistema, che ha già il pulsante PDF).
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -25,6 +26,9 @@ pub const NON_SUPPORTATO: &str = "pdf-foglio-non-supportato";
 
 /// Tempo massimo per caricare e stampare la pagina.
 const ATTESA: Duration = Duration::from_secs(60);
+
+/// Tempo massimo per la finestra di stampa del sistema (macOS).
+const ATTESA_DIALOGO: Duration = Duration::from_secs(3600);
 
 /// Ultimo PDF creato, per file e documento del lotto: il visualizzatore lo
 /// legge più volte (anteprima, byte, salvataggio, apertura esterna).
@@ -90,16 +94,28 @@ pub async fn prepara(
     corpo: usize,
     html: String,
 ) -> Result<(), String> {
-    if !cfg!(any(target_os = "linux", windows)) {
+    if !cfg!(any(target_os = "linux", windows, target_os = "macos")) {
         return Err(NON_SUPPORTATO.into());
     }
-    let dati = tauri::async_runtime::spawn_blocking(move || genera(&app, &html))
+    let dati = tauri::async_runtime::spawn_blocking(move || genera(&app, &html, true))
         .await
         .map_err(|e| e.to_string())??;
     if let Ok(mut g) = ULTIMO.lock() {
         *g = Some((file, corpo, dati));
     }
     Ok(())
+}
+
+/// Stampa la pagina con la finestra di stampa del sistema. Serve su macOS,
+/// dove `print()` dentro un iframe della vista web non fa nulla.
+pub async fn stampa(app: tauri::AppHandle, html: String) -> Result<(), String> {
+    if !cfg!(target_os = "macos") {
+        return Err(NON_SUPPORTATO.into());
+    }
+    tauri::async_runtime::spawn_blocking(move || genera(&app, &html, false))
+        .await
+        .map_err(|e| e.to_string())?
+        .map(|_| ())
 }
 
 /// Pagina da stampare: niente script, qualunque cosa contenga il foglio.
@@ -116,8 +132,9 @@ fn pagina_sicura(html: &str) -> String {
     format!("<!DOCTYPE html><html><head>{meta}</head><body>{html}</body></html>")
 }
 
-/// Carica la pagina in una finestra nascosta, la stampa su file e ne legge i byte.
-fn genera(app: &tauri::AppHandle, html: &str) -> Result<Vec<u8>, String> {
+/// Carica la pagina in una finestra nascosta, la stampa su file e ne legge i
+/// byte; con `su_file` falso la manda invece alla finestra di stampa.
+fn genera(app: &tauri::AppHandle, html: &str, su_file: bool) -> Result<Vec<u8>, String> {
     let cartella = app
         .path()
         .app_cache_dir()
@@ -153,8 +170,14 @@ fn genera(app: &tauri::AppHandle, html: &str) -> Result<Vec<u8>, String> {
                 }
                 let invia = invia_carica.clone();
                 let percorso = percorso.clone();
-                let esito =
-                    webview.with_webview(move |p| stampa_su_file(p, &percorso, invia.clone()));
+                let app = webview.app_handle().clone();
+                let esito = webview.with_webview(move |p| {
+                    if su_file {
+                        stampa_su_file(p, &percorso, invia.clone())
+                    } else {
+                        stampa_con_dialogo(p, &app, invia.clone())
+                    }
+                });
                 if let Err(e) = esito {
                     let _ = invia_carica.send(Err(e.to_string()));
                 }
@@ -162,8 +185,10 @@ fn genera(app: &tauri::AppHandle, html: &str) -> Result<Vec<u8>, String> {
             .build()
             .map_err(|e| e.to_string())?;
 
+    // Con la finestra di stampa si attende la scelta dell'utente.
+    let attesa = if su_file { ATTESA } else { ATTESA_DIALOGO };
     let esito = ricevi
-        .recv_timeout(ATTESA)
+        .recv_timeout(attesa)
         .map_err(|_| "tempo scaduto nella creazione del PDF".to_string())
         .and_then(|r| r);
     let _ = finestra.destroy();
@@ -172,6 +197,9 @@ fn genera(app: &tauri::AppHandle, html: &str) -> Result<Vec<u8>, String> {
     }
     drop(invia);
     esito?;
+    if !su_file {
+        return Ok(Vec::new());
+    }
     let dati = std::fs::read(&destinazione).map_err(|e| e.to_string());
     let _ = std::fs::remove_file(&destinazione);
     let dati = dati?;
@@ -295,7 +323,187 @@ fn stampa_su_file(
 
 // ---------------------------------------------------------------- macOS
 
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(target_os = "macos")]
+fn stampa_su_file(
+    p: tauri::webview::PlatformWebview,
+    destinazione: &Path,
+    invia: mpsc::Sender<Result<(), String>>,
+) {
+    if let Err(e) = macos::stampa(&p, Some(destinazione), p.ns_window(), invia.clone()) {
+        let _ = invia.send(Err(e));
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn stampa_con_dialogo(
+    p: tauri::webview::PlatformWebview,
+    app: &tauri::AppHandle,
+    invia: mpsc::Sender<Result<(), String>>,
+) {
+    // La finestra di stampa si apre sopra la finestra del programma, non sopra
+    // quella nascosta che contiene la pagina.
+    let finestra = app
+        .get_webview_window("main")
+        .and_then(|f| f.ns_window().ok())
+        .unwrap_or_else(|| p.ns_window());
+    if let Err(e) = macos::stampa(&p, None, finestra, invia.clone()) {
+        let _ = invia.send(Err(e));
+    }
+}
+
+#[cfg(target_os = "macos")]
+mod macos {
+    use super::NON_SUPPORTATO;
+    use objc2::rc::Retained;
+    use objc2::runtime::{AnyClass, AnyObject, Bool, NSObject};
+    use objc2::{define_class, msg_send, sel, AllocAnyThread, DefinedClass};
+    use objc2_foundation::{NSPoint, NSRect, NSSize, NSString, NSURL};
+    use std::cell::RefCell;
+    use std::ffi::c_void;
+    use std::path::Path;
+    use std::sync::mpsc::Sender;
+    use std::sync::Mutex;
+
+    #[link(name = "AppKit", kind = "framework")]
+    unsafe extern "C" {
+        static NSPrintSaveJob: &'static NSString;
+        static NSPrintJobSavingURL: &'static NSString;
+    }
+
+    // A4 in punti tipografici, con margini di 1 cm come su Linux e Windows.
+    const LARGHEZZA: f64 = 595.28;
+    const ALTEZZA: f64 = 841.89;
+    const MARGINE: f64 = 28.35;
+
+    type Esito = Sender<Result<(), String>>;
+
+    define_class!(
+        // Riceve la fine dell'operazione di stampa, che su WKWebView è
+        // asincrona: `runOperation` resterebbe bloccato.
+        #[unsafe(super(NSObject))]
+        #[name = "RastInvoiceFineStampa"]
+        #[ivars = Mutex<Option<(Esito, bool)>>]
+        struct FineStampa;
+
+        impl FineStampa {
+            #[unsafe(method(stampaFinita:riuscita:contesto:))]
+            fn finita(&self, _op: *mut AnyObject, riuscita: Bool, _contesto: *mut c_void) {
+                if let Some((invia, su_file)) = self.ivars().lock().ok().and_then(|mut g| g.take()) {
+                    // Con la finestra di stampa, Annulla non è un errore.
+                    let _ = invia.send(if riuscita.as_bool() || !su_file {
+                        Ok(())
+                    } else {
+                        Err("stampa su file non riuscita".into())
+                    });
+                }
+            }
+        }
+    );
+
+    thread_local! {
+        // Delegati delle stampe in corso: AppKit non li trattiene.
+        static IN_CORSO: RefCell<Vec<Retained<FineStampa>>> = const { RefCell::new(Vec::new()) };
+    }
+
+    /// Stampa con WKWebView: su file senza finestre se c'è la destinazione,
+    /// altrimenti con la finestra di stampa del sistema sopra `finestra`.
+    pub fn stampa(
+        p: &tauri::webview::PlatformWebview,
+        destinazione: Option<&Path>,
+        finestra: *mut c_void,
+        invia: Esito,
+    ) -> Result<(), String> {
+        let webview = p.inner() as *mut AnyObject;
+        let webview = unsafe { webview.as_ref() }.ok_or("vista web non disponibile")?;
+        let finestra = unsafe { (finestra as *mut AnyObject).as_ref() }.ok_or("finestra non disponibile")?;
+        // printOperationWithPrintInfo: esiste da macOS 11.
+        let supportato: bool =
+            unsafe { msg_send![webview, respondsToSelector: sel!(printOperationWithPrintInfo:)] };
+        if !supportato {
+            return Err(NON_SUPPORTATO.into());
+        }
+        let classe = AnyClass::get(c"NSPrintInfo").ok_or("NSPrintInfo non disponibile")?;
+        unsafe {
+            // Sfondi e colori come a video (macOS 13.3 e successivi).
+            let configurazione: *mut AnyObject = msg_send![webview, configuration];
+            if let Some(configurazione) = configurazione.as_ref() {
+                let preferenze: *mut AnyObject = msg_send![configurazione, preferences];
+                if let Some(preferenze) = preferenze.as_ref() {
+                    let ok: bool =
+                        msg_send![preferenze, respondsToSelector: sel!(setShouldPrintBackgrounds:)];
+                    if ok {
+                        let _: () = msg_send![preferenze, setShouldPrintBackgrounds: Bool::YES];
+                    }
+                }
+            }
+            let condivisa: *mut AnyObject = msg_send![classe, sharedPrintInfo];
+            let info: Retained<AnyObject> = Retained::from_raw(msg_send![condivisa, copy])
+                .ok_or("NSPrintInfo non disponibile")?;
+            let _: () = msg_send![&*info, setPaperSize: NSSize::new(LARGHEZZA, ALTEZZA)];
+            let _: () = msg_send![&*info, setOrientation: 0isize]; // verticale
+            let _: () = msg_send![&*info, setTopMargin: MARGINE];
+            let _: () = msg_send![&*info, setBottomMargin: MARGINE];
+            let _: () = msg_send![&*info, setLeftMargin: MARGINE];
+            let _: () = msg_send![&*info, setRightMargin: MARGINE];
+            // Larghezza adattata alla pagina, altezza divisa in più pagine.
+            let _: () = msg_send![&*info, setHorizontalPagination: 1isize];
+            let _: () = msg_send![&*info, setVerticalPagination: 0isize];
+            let _: () = msg_send![&*info, setHorizontallyCentered: Bool::NO];
+            let _: () = msg_send![&*info, setVerticallyCentered: Bool::NO];
+            if let Some(destinazione) = destinazione {
+                let _: () = msg_send![&*info, setJobDisposition: NSPrintSaveJob];
+                let url =
+                    NSURL::from_file_path(destinazione).ok_or("percorso del PDF non valido")?;
+                let dizionario: *mut AnyObject = msg_send![&*info, dictionary];
+                let dizionario = dizionario.as_ref().ok_or("NSPrintInfo non disponibile")?;
+                let _: () = msg_send![dizionario, setObject: &*url, forKey: NSPrintJobSavingURL];
+            }
+
+            let op: *mut AnyObject = msg_send![webview, printOperationWithPrintInfo: &*info];
+            let op = op.as_ref().ok_or("stampa non disponibile")?;
+            let dialogo = Bool::new(destinazione.is_none());
+            let _: () = msg_send![op, setShowsPrintPanel: dialogo];
+            let _: () = msg_send![op, setShowsProgressPanel: dialogo];
+            // Senza una cornice la vista di stampa di WKWebView produce pagine bianche.
+            let vista: *mut AnyObject = msg_send![op, view];
+            if let Some(vista) = vista.as_ref() {
+                let cornice = NSRect::new(
+                    NSPoint::new(0.0, 0.0),
+                    NSSize::new(LARGHEZZA - 2.0 * MARGINE, ALTEZZA - 2.0 * MARGINE),
+                );
+                let _: () = msg_send![vista, setFrame: cornice];
+            }
+
+            let delegato = FineStampa::alloc()
+                .set_ivars(Mutex::new(Some((invia, destinazione.is_some()))));
+            let delegato: Retained<FineStampa> = msg_send![super(delegato), init];
+            IN_CORSO.with(|v| {
+                let mut v = v.borrow_mut();
+                v.retain(|d| d.ivars().lock().is_ok_and(|g| g.is_some()));
+                v.push(delegato.clone());
+            });
+            let _: () = msg_send![
+                op,
+                runOperationModalForWindow: finestra,
+                delegate: &*delegato,
+                didRunSelector: sel!(stampaFinita:riuscita:contesto:),
+                contextInfo: std::ptr::null_mut::<c_void>()
+            ];
+        }
+        Ok(())
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn stampa_con_dialogo(
+    _: tauri::webview::PlatformWebview,
+    _: &tauri::AppHandle,
+    invia: mpsc::Sender<Result<(), String>>,
+) {
+    let _ = invia.send(Err(NON_SUPPORTATO.into()));
+}
+
+#[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
 fn stampa_su_file(
     _: tauri::webview::PlatformWebview,
     _: &Path,

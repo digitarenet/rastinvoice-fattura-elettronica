@@ -408,6 +408,12 @@ async fn prepara_pdf_foglio(
     pdf_foglio::prepara(app, file, corpo, html).await
 }
 
+/// Stampa la pagina indicata con la finestra di stampa del sistema (macOS).
+#[tauri::command]
+async fn stampa_pagina(app: tauri::AppHandle, html: String) -> Result<(), String> {
+    pdf_foglio::stampa(app, html).await
+}
+
 /// Anteprima di un allegato (o di un file dentro un allegato zip, indicato
 /// da `interno`). Il tipo si riconosce dal contenuto.
 #[tauri::command]
@@ -967,6 +973,7 @@ pub fn avvia() {
             anteprima_allegato,
             byte_allegato,
             prepara_pdf_foglio,
+            stampa_pagina,
             cambia_cartella_dati,
             controlla_aggiornamenti,
             installa_aggiornamento,

@@ -240,6 +240,8 @@ export const api = {
     invoke<ArrayBuffer>("byte_allegato", { file, corpo, indice, interno }),
   preparaPdfFoglio: (file: string, corpo: number, html: string) =>
     invoke<void>("prepara_pdf_foglio", { file, corpo, html }),
+  /** Finestra di stampa del sistema per la pagina indicata (solo macOS). */
+  stampaPagina: (html: string) => invoke<void>("stampa_pagina", { html }),
   apriCartella: (percorso: string) => invoke<void>("apri_cartella", { percorso }),
   mostraNellaCartella: (file: string) => invoke<void>("mostra_nella_cartella", { file }),
   /** Cambia la cartella dati; se cambia davvero, l'applicazione si riavvia. */
