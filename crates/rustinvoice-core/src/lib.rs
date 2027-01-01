@@ -12,10 +12,12 @@ pub mod contenitori;
 pub mod controlli;
 pub mod documento;
 pub mod errore;
+pub mod fiducia;
 pub mod firma;
 pub mod modello;
 pub mod p7m;
 pub mod parser;
+pub mod revoca;
 pub mod xml;
 
 pub use documento::{apri_byte, apri_file, Contenuto, Documento};

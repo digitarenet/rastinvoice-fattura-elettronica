@@ -39,6 +39,10 @@ sha2 = { version = "0.10", features = ["oid"] }
 p256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
 p384 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
 cfb = "0.14"
+fatturapa = { version = "0.2.2", default-features = false, features = ["trust-list"] }
+x509-cert = "0.3"
+jiff = "0.2"
+der = { version = "0.8", features = ["alloc"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [profile.release]

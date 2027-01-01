@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
   import { untrack } from "svelte";
-  import { api, type Dettaglio, type Voce } from "../lib/api";
+  import { api, type Dettaglio, type Firmatario, type Voce } from "../lib/api";
   import * as xslt from "../lib/xslt";
   import { formatta, type Riga } from "../lib/xmlformato";
   import { infoSigla, statoAttuale } from "../lib/sdi";
@@ -207,7 +207,8 @@
   const esitoFirme = $derived.by(() => {
     const f = dettaglio?.firme ?? [];
     if (f.length === 0) return "non_verificabile";
-    if (f.some((x) => x.esito === "non_valida")) return "non_valida";
+    if (f.some((x) => x.esito === "non_valida" || x.catena?.esito === "non_valida" || x.revoca?.esito === "non_valida"))
+      return "non_valida";
     if (f.every((x) => x.esito === "valida")) return "valida";
     return "non_verificabile";
   });
@@ -218,6 +219,37 @@
       esitoFirme === "valida" ? "Firma valida" : esitoFirme === "non_valida" ? "Firma NON valida" : "Firma non verificabile";
     return nomi ? `${base} · ${nomi}` : base;
   });
+
+  // Certificatore accreditato e revoca: si verificano in rete quando si
+  // apre il pannello delle firme, una volta per documento.
+  let verificataPer: Dettaglio | null = null;
+  let verificaDi = $state.raw<Dettaglio | null>(null);
+  $effect(() => {
+    const d = dettaglio;
+    if (!firmeAperte || !d || !d.firmato || verificataPer === d) return;
+    verificataPer = d;
+    verificaDi = d;
+    api
+      .verificaFirme(untrack(() => voce.file))
+      .then((firme) => {
+        if (dettaglio === d) d.firme = firme;
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (verificaDi === d) verificaDi = null;
+      });
+  });
+  const verificaInCorso = $derived(verificaDi !== null && verificaDi === dettaglio);
+
+  // Esito di un firmatario: integrità, certificatore e revoca insieme.
+  function esitoFirmatario(f: Firmatario): Firmatario["esito"] {
+    if ([f.esito, f.catena?.esito, f.revoca?.esito].includes("non_valida")) return "non_valida";
+    return f.esito;
+  }
+
+  function etichettaControllo(e: string): string {
+    return e === "valida" ? "esito-valida" : e === "non_valida" ? "esito-non_valida" : "esito-non_verificabile";
+  }
 
   function dataOra(s: string): string {
     // "2026-11-03 10:15:00" → "03/11/2026 10:15"
@@ -442,10 +474,11 @@
   {#if dettaglio && firmeAperte && dettaglio.firme.length > 0}
     <div class="pannello-firme">
       {#each dettaglio.firme as f, i (i)}
-        <div class="firma-voce firma-{f.esito}">
+        {@const esito = esitoFirmatario(f)}
+        <div class="firma-voce firma-{esito}">
           <div class="d-flex justify-content-between gap-3">
             <strong>{f.nome || "Firmatario sconosciuto"}</strong>
-            <span class="esito">{f.esito === "valida" ? "Firma valida" : f.esito === "non_valida" ? "Firma NON valida" : "Non verificabile"}</span>
+            <span class="esito">{esito === "valida" ? "Firma valida" : esito === "non_valida" ? "Firma NON valida" : "Non verificabile"}</span>
           </div>
           <div>{f.dettaglio}</div>
           <dl>
@@ -456,13 +489,24 @@
             {#if f.valido_dal}<dt>Certificato valido</dt><dd>dal {dataOra(f.valido_dal)} al {dataOra(f.valido_al)}
               {#if !f.certificato_in_corso_di_validita}<span class="text-danger"> · non valido alla data della firma</span>{/if}</dd>{/if}
             {#if f.algoritmo}<dt>Algoritmo</dt><dd>{f.algoritmo}</dd>{/if}
+            {#if f.catena}
+              <dt>Accreditamento</dt><dd class={etichettaControllo(f.catena.esito)}>{f.catena.dettaglio}</dd>
+            {:else if verificaInCorso}
+              <dt>Accreditamento</dt><dd class="text-secondary-ri">verifica in corso…</dd>
+            {/if}
+            {#if f.revoca}
+              <dt>Revoca</dt><dd class={etichettaControllo(f.revoca.esito)}>{f.revoca.dettaglio}</dd>
+            {:else if verificaInCorso}
+              <dt>Revoca</dt><dd class="text-secondary-ri">verifica in corso…</dd>
+            {/if}
             {#if dettaglio.livelli_firma > 1}<dt>Busta</dt><dd>{f.livello} di {dettaglio.livelli_firma}</dd>{/if}
           </dl>
         </div>
       {/each}
       <p class="nota">
-        La verifica controlla l'integrità del documento e la corrispondenza con il certificato del firmatario. Non
-        controlla ancora l'accreditamento del certificatore né la revoca del certificato.
+        La verifica controlla l'integrità del documento, il certificato del firmatario, il certificatore accreditato
+        AgID e la revoca del certificato. L'elenco dei certificatori e quelli dei certificati revocati si scaricano da
+        Internet all'apertura di questo pannello: senza connessione questi due controlli risultano non verificabili.
       </p>
     </div>
   {/if}
@@ -725,6 +769,15 @@
   .firma-non_verificabile .esito {
     color: var(--ri-avviso);
     font-weight: 700;
+  }
+  .esito-valida {
+    color: var(--ri-successo);
+  }
+  .esito-non_valida {
+    color: var(--ri-errore);
+  }
+  .esito-non_verificabile {
+    color: var(--ri-avviso);
   }
   .firma-voce dl {
     font-size: 0.85rem;

@@ -9,8 +9,9 @@
 //   certificato del firmatario (RSA PKCS#1 v1.5 o ECDSA P-256/P-384);
 // - il certificato fosse nel periodo di validità al momento della firma.
 //
-// Non si verifica (ancora) la catena fino a un certificatore accreditato né
-// lo stato di revoca: l'esito lo dichiara esplicitamente.
+// La catena fino a un certificatore accreditato AgID e lo stato di revoca si
+// verificano a parte, con `verifica_completa` (vedi i moduli `fiducia` e
+// `revoca`), perché richiedono l'elenco dei certificatori e le CRL.
 
 use serde::Serialize;
 use sha1::Sha1;
@@ -49,20 +50,82 @@ pub struct Firmatario {
     /// Certificato valido alla data della firma (o a oggi, se manca la data).
     pub certificato_in_corso_di_validita: bool,
     pub algoritmo: String,
+    /// Catena fino a un certificatore accreditato AgID (solo con `verifica_completa`).
+    pub catena: Option<Controllo>,
+    /// Stato di revoca del certificato (solo con `verifica_completa`).
+    pub revoca: Option<Controllo>,
+}
+
+/// Esito di un controllo aggiuntivo sul certificato (catena o revoca).
+#[derive(Debug, Clone, Serialize)]
+pub struct Controllo {
+    pub esito: Esito,
+    pub dettaglio: String,
+}
+
+impl Controllo {
+    pub(crate) fn nuovo(esito: Esito, dettaglio: impl Into<String>) -> Self {
+        Self {
+            esito,
+            dettaglio: dettaglio.into(),
+        }
+    }
+}
+
+/// Firmatario con i dati grezzi che servono ai controlli successivi.
+pub(crate) struct FirmatarioGrezzo {
+    pub firmatario: Firmatario,
+    /// Certificato del firmatario in DER, se trovato nella busta.
+    pub certificato: Option<Vec<u8>>,
+    /// Certificati inclusi nella busta del livello.
+    pub certificati: Vec<Vec<u8>>,
+    /// Indice del livello (da 0) in `livelli`.
+    pub indice_livello: usize,
 }
 
 /// Verifica tutte le firme di una busta .p7m.
 pub fn verifica(byte: &[u8]) -> Vec<Firmatario> {
+    verifica_grezza(byte)
+        .into_iter()
+        .map(|g| g.firmatario)
+        .collect()
+}
+
+/// Verifica di integrità che conserva certificati e livelli per i controlli
+/// di catena e revoca.
+pub(crate) fn verifica_grezza(byte: &[u8]) -> Vec<FirmatarioGrezzo> {
     let Ok(livelli) = livelli(byte) else {
         return Vec::new();
     };
     let mut out = Vec::new();
     for (i, l) in livelli.iter().enumerate() {
         for f in &l.firmatari {
-            out.push(verifica_firmatario(i + 1, f, &l.contenuto, &l.certificati));
+            let (firmatario, certificato) =
+                verifica_firmatario(i + 1, f, &l.contenuto, &l.certificati);
+            out.push(FirmatarioGrezzo {
+                firmatario,
+                certificato,
+                certificati: l.certificati.clone(),
+                indice_livello: i,
+            });
         }
     }
     out
+}
+
+/// Verifica di integrità, catena fino a un certificatore accreditato e
+/// revoca di tutte le firme di una busta .p7m.
+///
+/// `elenco` è l'elenco dei certificatori accreditati (assente se non è stato
+/// possibile scaricarlo); `scarica_crl` restituisce la CRL pubblicata a un
+/// indirizzo, o `None` se non è raggiungibile. Senza elenco o senza CRL il
+/// controllo corrispondente risulta "non verificabile", mai "non valido".
+pub fn verifica_completa(
+    byte: &[u8],
+    elenco: Option<&crate::fiducia::ElencoCertificatori>,
+    scarica_crl: &mut dyn FnMut(&str) -> Option<Vec<u8>>,
+) -> Vec<Firmatario> {
+    crate::fiducia::verifica(byte, verifica_grezza(byte), elenco, scarica_crl)
 }
 
 // OID codificati (solo il contenuto, senza tag e lunghezza).
@@ -268,6 +331,18 @@ fn verifica_firmatario(
     firmatario: &[u8],
     contenuto: &[u8],
     certificati: &[Vec<u8>],
+) -> (Firmatario, Option<Vec<u8>>) {
+    let mut cert_der = None;
+    let r = verifica_firmatario_interna(livello, firmatario, contenuto, certificati, &mut cert_der);
+    (r, cert_der)
+}
+
+fn verifica_firmatario_interna(
+    livello: usize,
+    firmatario: &[u8],
+    contenuto: &[u8],
+    certificati_der: &[Vec<u8>],
+    cert_der: &mut Option<Vec<u8>>,
 ) -> Firmatario {
     let mut r = Firmatario {
         livello,
@@ -282,6 +357,8 @@ fn verifica_firmatario(
         data_firma: String::new(),
         certificato_in_corso_di_validita: false,
         algoritmo: String::new(),
+        catena: None,
+        revoca: None,
     };
     let d = Der { buf: firmatario };
     let Some(si) = d.radice() else {
@@ -306,21 +383,22 @@ fn verifica_firmatario(
     };
 
     // Certificato del firmatario: per emittente e seriale o per identificativo di chiave.
-    let certificati: Vec<Certificato<'_>> = certificati
+    let certificati: Vec<(usize, Certificato<'_>)> = certificati_der
         .iter()
-        .filter_map(|c| leggi_certificato(c))
+        .enumerate()
+        .filter_map(|(i, c)| leggi_certificato(c).map(|c| (i, c)))
         .collect();
     let cert = if sid.tag == 0x30 {
         let parti = d.figli(sid);
         match (parti.first(), parti.get(1)) {
             (Some(em), Some(ser)) => certificati
                 .iter()
-                .find(|c| c.emittente_der == d.intero(em) && c.seriale == d.contenuto(ser)),
+                .find(|(_, c)| c.emittente_der == d.intero(em) && c.seriale == d.contenuto(ser)),
             _ => None,
         }
     } else {
         let ski = d.contenuto(sid);
-        certificati.iter().find(|c| c.ski == Some(ski))
+        certificati.iter().find(|(_, c)| c.ski == Some(ski))
     }
     .or(if certificati.len() == 1 {
         certificati.first()
@@ -328,10 +406,11 @@ fn verifica_firmatario(
         None
     });
 
-    let Some(cert) = cert else {
+    let Some((indice_cert, cert)) = cert else {
         r.dettaglio = "il certificato del firmatario non è incluso nella busta".into();
         return r;
     };
+    *cert_der = Some(certificati_der[*indice_cert].clone());
     let cn = attributo(&cert.soggetto, OID_CN).unwrap_or_default();
     r.nome = match (
         attributo(&cert.soggetto, OID_NOME),
@@ -472,6 +551,36 @@ fn verifica_firmatario(
     };
     r.certificato_in_corso_di_validita = cert.dal <= riferimento && riferimento <= cert.al;
     r
+}
+
+/// Verifica una firma generica (es. di una CRL) dato l'OID dell'algoritmo
+/// (solo il contenuto) e la chiave pubblica in DER (SubjectPublicKeyInfo).
+pub(crate) fn verifica_firma_der(
+    spki: &[u8],
+    oid_firma: &[u8],
+    dati: &[u8],
+    firma: &[u8],
+) -> Result<bool, String> {
+    if oid_firma.starts_with(PREFISSO_PKCS1) {
+        let h = match oid_firma.last() {
+            Some(0x05) => Hash::Sha1,
+            Some(0x0B) => Hash::Sha256,
+            Some(0x0C) => Hash::Sha384,
+            Some(0x0D) => Hash::Sha512,
+            _ => return Err("algoritmo RSA non supportato".to_owned()),
+        };
+        verifica_rsa(spki, h, dati, firma)
+    } else if oid_firma.starts_with(PREFISSO_ECDSA) {
+        let h = match oid_firma.last() {
+            Some(0x02) => Hash::Sha256,
+            Some(0x03) => Hash::Sha384,
+            Some(0x04) => Hash::Sha512,
+            _ => return Err("algoritmo ECDSA non supportato".to_owned()),
+        };
+        verifica_ecdsa(spki, h, dati, firma)
+    } else {
+        Err("algoritmo di firma non supportato".to_owned())
+    }
 }
 
 fn verifica_rsa(spki: &[u8], h: Hash, dati: &[u8], firma: &[u8]) -> Result<bool, String> {

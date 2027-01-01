@@ -119,6 +119,12 @@ export interface Fattura {
   avvisi: string[];
 }
 
+/** Esito di un controllo in rete sul certificato (certificatore o revoca). */
+export interface ControlloFirma {
+  esito: "valida" | "non_valida" | "non_verificabile";
+  dettaglio: string;
+}
+
 export interface Firmatario {
   livello: number;
   esito: "valida" | "non_valida" | "non_verificabile";
@@ -132,6 +138,10 @@ export interface Firmatario {
   data_firma: string;
   certificato_in_corso_di_validita: boolean;
   algoritmo: string;
+  /** Certificatore accreditato AgID: presente solo dopo `verificaFirme`. */
+  catena: ControlloFirma | null;
+  /** Revoca del certificato: presente solo dopo `verificaFirme`. */
+  revoca: ControlloFirma | null;
 }
 
 export interface Controllo {
@@ -181,6 +191,8 @@ export const api = {
   scansiona: (percorsi: string[]) => invoke<Esito>("scansiona", { percorsi }),
   dettaglio: (file: string, corpo: number) =>
     invoke<Dettaglio>("dettaglio", { file, corpo }),
+  /** Verifica anche certificatore accreditato e revoca (usa Internet). */
+  verificaFirme: (file: string) => invoke<Firmatario[]>("verifica_firme", { file }),
   /** Chiede dove salvare e salva; restituisce false se l'utente annulla. */
   salvaAllegato: (file: string, corpo: number, indice: number) =>
     invoke<boolean>("salva_allegato", { file, corpo, indice }),

@@ -6,6 +6,7 @@
 mod aggiornamenti;
 mod anteprima;
 mod archivio;
+mod firme_online;
 mod foglio_stile;
 mod impostazioni;
 mod pdf_foglio;
@@ -229,6 +230,28 @@ async fn dettaglio(file: String, corpo: usize) -> Result<Dettaglio, String> {
             firme,
             controlli,
         })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Verifica completa delle firme: integrità, certificatore accreditato AgID e
+/// revoca. Scarica (o riusa dalla cache) elenco dei certificatori e CRL; senza
+/// connessione i controlli in rete risultano "non verificabili".
+#[tauri::command]
+async fn verifica_firme(
+    stato: tauri::State<'_, Stato>,
+    file: String,
+) -> Result<Vec<rustinvoice_core::firma::Firmatario>, String> {
+    let dir = stato.dir_dati.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let grezzo = rustinvoice_core::contenitori::leggi(&file).map_err(|e| e.to_string())?;
+        let elenco = firme_online::elenco(&dir);
+        Ok(rustinvoice_core::firma::verifica_completa(
+            &grezzo,
+            elenco.as_deref(),
+            &mut |url| firme_online::crl(&dir, url),
+        ))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -841,6 +864,7 @@ pub fn avvia() {
             salva_impostazioni,
             scansiona,
             dettaglio,
+            verifica_firme,
             salva_allegato,
             apri_allegato,
             apri_cartella,
