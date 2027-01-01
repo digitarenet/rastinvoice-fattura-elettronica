@@ -8,6 +8,7 @@ Novità, miglioramenti e correzioni di RastInvoice (fino alla 0.9.0 chiamato Rus
 - Specifiche FatturaPA 1.10, con il nuovo regime fiscale RF21.
 - Fatture allegate ai messaggi Outlook .msg, comprese le PEC.
 - PDF della fattura anche con lo stile AssoSoftware.
+- Verifica del certificatore accreditato AgID e della revoca delle firme.
 
 ### Modificato
 - Pulsanti Stampa e PDF con etichetta e stile indicato.

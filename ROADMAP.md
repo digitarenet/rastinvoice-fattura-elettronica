@@ -5,7 +5,6 @@ Cose da fare. Quelle completate passano nel [registro delle modifiche](docs/CHAN
 ## 1.5.0
 
 - PDF con il foglio di stile scelto (Moderna o AssoSoftware)
-- Verifica della catena di certificazione e della revoca delle firme
 - Verifica delle email PEC
 - macOS: versione per Intel completa
 

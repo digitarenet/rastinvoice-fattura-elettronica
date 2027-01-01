@@ -85,9 +85,39 @@ fn giorno(d: DateTime<Utc>) -> String {
     d.format("%d/%m/%Y").to_string()
 }
 
-/// Verifica che la CRL sia dell'emittente e firmata con la sua chiave.
+/// OID delle estensioni che limitano o rendono parziale una CRL: non gestite.
+const OID_PUNTO_EMISSIONE: &str = "2.5.29.28";
+const OID_CRL_DELTA: &str = "2.5.29.27";
+
+/// Vero se nessuna estensione è critica o cambia ciò che la CRL copre.
+fn estensioni_gestite(estensioni: Option<&[x509_cert::ext::Extension]>) -> bool {
+    estensioni.unwrap_or_default().iter().all(|e| {
+        let oid = e.extn_id.to_string();
+        !e.critical && oid != OID_PUNTO_EMISSIONE && oid != OID_CRL_DELTA
+    })
+}
+
+/// Verifica che la CRL sia dell'emittente, firmata con la sua chiave, e che
+/// non abbia estensioni che ne limitano la portata.
 fn autentica(crl: &CertificateList, emittente: &Certificate) -> bool {
-    if crl.tbs_cert_list.issuer != *emittente.tbs_certificate().subject() {
+    if crl.tbs_cert_list.issuer != *emittente.tbs_certificate().subject()
+        || crl.tbs_cert_list.signature != crl.signature_algorithm
+    {
+        return false;
+    }
+    // Se l'emittente dichiara gli usi della chiave, deve poter firmare CRL.
+    let firma_crl = emittente
+        .tbs_certificate()
+        .get_extension::<x509_cert::ext::pkix::KeyUsage>()
+        .is_ok_and(|u| u.is_none_or(|(_, u)| u.crl_sign()));
+    let gestita = estensioni_gestite(crl.tbs_cert_list.crl_extensions.as_deref())
+        && crl
+            .tbs_cert_list
+            .revoked_certificates
+            .iter()
+            .flatten()
+            .all(|r| estensioni_gestite(r.crl_entry_extensions.as_deref()));
+    if !firma_crl || !gestita {
         return false;
     }
     let (Ok(spki), Ok(tbs)) = (
