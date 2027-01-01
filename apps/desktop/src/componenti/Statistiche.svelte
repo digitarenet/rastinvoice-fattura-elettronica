@@ -13,6 +13,8 @@
   import {
     SOGLIA_FORFETTARIO,
     SOGLIA_TERZO_SETTORE,
+    SOGLIA_FORFETTARIO_REDDITI,
+    esitoForfettario,
     breve,
     calcola,
     euro,
@@ -188,12 +190,14 @@
             <span class="dettaglio">
               Ricavi € {euro(s.ricavi)}{#if s.emesse.contributi}{" "}(senza € {euro(s.emesse.contributi)} di contributi integrativi){/if}.
               {#if s.ricavi > soglia}
-                Oltre la soglia.
+                {s.regime === "forfettario" ? esitoForfettario(anno, s.ricavi) : "Oltre la soglia."}
               {:else}
                 Restano € {euro(soglia - s.ricavi)} prima della soglia.
               {/if}
-              Calcolo per data fattura, non per incasso. Soglie e conseguenze del superamento cambiano con le leggi: verificale
-              con il tuo commercialista.
+              {#if s.regime === "forfettario" && anno >= 2026}
+                Per le imposte sui redditi la soglia è € {euro(SOGLIA_FORFETTARIO_REDDITI)}{anno === 2026 ? " già sui ricavi del 2026" : ""}.
+              {/if}
+              Calcolo per data fattura, mentre le soglie si misurano sugli incassi: verifica con il tuo commercialista.
             </span>
           </div>
         {/if}

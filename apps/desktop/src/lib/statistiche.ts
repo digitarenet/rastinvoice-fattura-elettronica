@@ -91,6 +91,40 @@ export interface Statistiche {
 
 /** Soglia dei ricavi del regime forfettario (art. 1, c. 54, legge 190/2014). */
 export const SOGLIA_FORFETTARIO = 85_000;
+/** Dal 2027 (legge di bilancio 2027, art. 232 e 238 TUIR): soglia per le imposte sui redditi. */
+export const SOGLIA_FORFETTARIO_REDDITI = 100_000;
+/** Dal 2027: uscita immediata ai fini delle imposte sui redditi. */
+export const SOGLIA_USCITA_REDDITI = 115_000;
+/** Uscita immediata ai fini IVA (fino al 2026 anche per le imposte sui redditi). */
+export const SOGLIA_USCITA_IVA = 100_000;
+
+const e = (n: number) => `€ ${n.toLocaleString("it-IT")}`;
+
+/**
+ * Conseguenze indicative del superamento delle soglie del regime
+ * forfettario (RF19) per i ricavi dell'anno indicato. Dal 2027 la soglia per
+ * le imposte sui redditi (100.000 euro, uscita immediata oltre 115.000) è
+ * separata da quella IVA (85.000 euro, uscita immediata oltre 100.000); la
+ * soglia dei 100.000 euro vale già sui ricavi del 2026 per restare nel regime
+ * nel 2027.
+ */
+export function esitoForfettario(anno: number, ricavi: number): string {
+  const dopo = anno + 1;
+  if (ricavi <= SOGLIA_FORFETTARIO) return "";
+  if (anno >= 2027) {
+    if (ricavi <= SOGLIA_FORFETTARIO_REDDITI)
+      return `Oltre ${e(SOGLIA_FORFETTARIO)}: forfettario per le imposte sui redditi, ma IVA in fattura dal ${dopo}.`;
+    if (ricavi <= SOGLIA_USCITA_REDDITI)
+      return `Oltre ${e(SOGLIA_USCITA_IVA)}: IVA dalla fattura che supera la soglia; forfettario per i redditi nel ${anno}, regime ordinario dal ${dopo}.`;
+    return `Oltre ${e(SOGLIA_USCITA_REDDITI)}: regime ordinario già dal ${anno}; IVA dalla fattura che supera ${e(SOGLIA_USCITA_IVA)}.`;
+  }
+  if (ricavi <= SOGLIA_USCITA_IVA)
+    return anno === 2026
+      ? `Oltre ${e(SOGLIA_FORFETTARIO)}: IVA in fattura dal 2027; per le imposte sui redditi resti nel forfettario anche nel 2027 (soglia ${e(SOGLIA_FORFETTARIO_REDDITI)}).`
+      : `Oltre ${e(SOGLIA_FORFETTARIO)}: regime ordinario dal ${dopo}.`;
+  return `Oltre ${e(SOGLIA_USCITA_IVA)}: fuori dal regime già dal ${anno}, con IVA dalla fattura che supera la soglia.`;
+}
+
 /** Soglia del forfettario di ODV e APS (art. 86 D.Lgs. 117/2017, modificato dal D.Lgs. 186/2025). */
 export const SOGLIA_TERZO_SETTORE = 85_000;
 /** Sotto questa soglia il bollo del trimestre può essere versato con il successivo. */

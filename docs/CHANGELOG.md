@@ -19,6 +19,7 @@ Novità, miglioramenti e correzioni di RastInvoice (fino alla 0.9.0 chiamato Rus
 
 ### Modificato
 - Pulsanti Stampa e PDF con etichetta e stile indicato.
+- Statistiche: soglie del forfettario della legge di bilancio 2027.
 - Su macOS i suggerimenti dei pulsanti indicano le scorciatoie con ⌘ e ⌥.
 
 ### Corretto
