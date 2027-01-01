@@ -31,7 +31,11 @@
     onErrore,
     onAvviso = () => {},
     notifiche = [],
+    verificaInRete = null,
+    onConsensoRete = () => {},
   }: {
+    verificaInRete?: boolean | null;
+    onConsensoRete?: (si: boolean) => void;
     notifiche?: VoceMessaggio[];
     voce: Voce;
     contrassegnata: boolean;
@@ -223,14 +227,18 @@
   // Certificatore accreditato e revoca: si verificano in rete quando si
   // apre il pannello delle firme, una volta per documento.
   let verificataPer: Dettaglio | null = null;
+  let verificataCon: boolean | null = null;
   let verificaDi = $state.raw<Dettaglio | null>(null);
   $effect(() => {
     const d = dettaglio;
-    if (!firmeAperte || !d || !d.firmato || verificataPer === d) return;
+    const consenso = verificaInRete;
+    if (!firmeAperte || !d || !d.firmato || consenso === null) return;
+    if (verificataPer === d && verificataCon === consenso) return;
     verificataPer = d;
+    verificataCon = consenso;
     verificaDi = d;
     api
-      .verificaFirme(untrack(() => voce.file))
+      .verificaFirme(untrack(() => voce.file), consenso)
       .then((firme) => {
         if (dettaglio === d) d.firme = firme;
       })
@@ -251,20 +259,22 @@
   // verificata all'apertura del pannello, una volta per documento.
   const daEmail = $derived(/\.eml!\//i.test(voce.file));
   let pecAperta = $state(false);
-  let pec = $state<{ file: string; esito: EsitoPec | null } | null>(null);
+  let pec = $state<{ file: string; consenso: boolean; esito: EsitoPec | null } | null>(null);
   let pecInCorso = $state("");
   $effect(() => {
     const file = voce.file;
-    if (!pecAperta || !daEmail || pec?.file === file || pecInCorso === file) return;
+    const consenso = verificaInRete;
+    if (!pecAperta || !daEmail || consenso === null || pecInCorso === file) return;
+    if (pec?.file === file && pec.consenso === consenso) return;
     pecInCorso = file;
     api
-      .verificaPec(file)
+      .verificaPec(file, consenso)
       .then((esito) => {
-        if (voce.file === file) pec = { file, esito };
+        if (voce.file === file) pec = { file, consenso, esito };
       })
       .catch((e) => {
         if (voce.file === file)
-          pec = { file, esito: { esito: "non_verificabile", dettaglio: String(e), gestore: "", oggetto: "" } };
+          pec = { file, consenso, esito: { esito: "non_verificabile", dettaglio: String(e), gestore: "", oggetto: "" } };
       })
       .finally(() => {
         if (pecInCorso === file) pecInCorso = "";
@@ -277,6 +287,10 @@
     const base = p.esito === "valida" ? "PEC valida" : p.esito === "non_valida" ? "PEC NON valida" : "PEC non verificabile";
     return p.gestore ? `${base} · ${p.gestore}` : base;
   });
+
+  // Finché l'utente non sceglie se usare Internet, i pannelli di firma e PEC
+  // spiegano cosa si verifica e chiedono il consenso.
+  const daChiedere = $derived(verificaInRete === null);
 
   function etichettaControllo(e: string): string {
     return e === "valida" ? "esito-valida" : e === "non_valida" ? "esito-non_valida" : "esito-non_verificabile";
@@ -511,6 +525,23 @@
 
   {#if dettaglio && pecAperta && daEmail && pecCorrente !== null}
     <div class="pannello-firme">
+      {#if daChiedere}
+        <div class="alert alert-info spiegazione" role="note">
+          <h3 class="h6">Cosa viene verificato</h3>
+          <ul>
+            <li><strong>Firma del gestore</strong>: il messaggio non è stato modificato dopo l'invio.</li>
+            <li><strong>Gestore</strong>: il certificato è stato rilasciato da AgID a un gestore PEC e corrisponde al mittente.</li>
+            <li><strong>Revoca</strong>: il certificato del gestore non è stato revocato.</li>
+          </ul>
+          <p>Per la revoca serve scaricare da Internet l'elenco dei certificati revocati, che viene conservato per usarlo
+            anche senza connessione. Nessun dato della fattura o del messaggio viene inviato. Vuoi che RastInvoice lo
+            scarichi? Puoi cambiare idea nelle Impostazioni.</p>
+          <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-primary btn-sm" onclick={() => onConsensoRete(true)}>Sì, verifica anche in rete</button>
+            <button class="btn btn-outline-primary btn-sm" onclick={() => onConsensoRete(false)}>No, solo sul computer</button>
+          </div>
+        </div>
+      {/if}
       {#if pecCorrente}
         <div class="firma-voce firma-{pecCorrente.esito}">
           <div class="d-flex justify-content-between gap-3">
@@ -520,18 +551,38 @@
           <div>{pecCorrente.dettaglio}</div>
           {#if pecCorrente.oggetto}<dl><dt>Oggetto</dt><dd>{pecCorrente.oggetto}</dd></dl>{/if}
         </div>
-      {:else}
+      {:else if !daChiedere}
         <p class="mb-2 text-secondary-ri">Verifica della PEC in corso…</p>
       {/if}
       <p class="nota">
         La verifica controlla la firma del gestore PEC, il certificato rilasciato da AgID ai gestori e la sua revoca.
-        L'elenco dei certificati revocati si scarica da Internet: senza connessione la verifica risulta non verificabile.
+        L'elenco dei certificati revocati si scarica da Internet, se lo consenti (Impostazioni): senza consenso o senza
+        connessione la revoca risulta non verificabile.
       </p>
     </div>
   {/if}
 
   {#if dettaglio && firmeAperte && dettaglio.firme.length > 0}
     <div class="pannello-firme">
+      {#if daChiedere}
+        <div class="alert alert-info spiegazione" role="note">
+          <h3 class="h6">Cosa viene verificato</h3>
+          <ul>
+            <li><strong>Integrità</strong>: il documento non è stato modificato dopo la firma.</li>
+            <li><strong>Firmatario</strong>: il certificato era valido alla data della firma dichiarata dal firmatario.</li>
+            <li><strong>Accreditamento</strong>: il certificato è stato rilasciato da un certificatore dell'elenco pubblico di AgID.</li>
+            <li><strong>Revoca</strong>: il certificato non compare tra quelli revocati o sospesi dal certificatore.</li>
+          </ul>
+          <p>Per gli ultimi due controlli serve scaricare da Internet l'elenco di AgID e quelli dei certificati revocati,
+            che vengono conservati per usarli anche senza connessione. Nessun dato della fattura viene inviato. Senza
+            marca temporale la data della firma non è certificata. Vuoi che RastInvoice li scarichi? Puoi cambiare idea
+            nelle Impostazioni.</p>
+          <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-primary btn-sm" onclick={() => onConsensoRete(true)}>Sì, verifica anche in rete</button>
+            <button class="btn btn-outline-primary btn-sm" onclick={() => onConsensoRete(false)}>No, solo sul computer</button>
+          </div>
+        </div>
+      {/if}
       {#each dettaglio.firme as f, i (i)}
         {@const esito = esitoFirmatario(f)}
         <div class="firma-voce firma-{esito}">
@@ -565,7 +616,8 @@
       <p class="nota">
         La verifica controlla l'integrità del documento, il certificato del firmatario, il certificatore accreditato
         AgID e la revoca del certificato. L'elenco dei certificatori e quelli dei certificati revocati si scaricano da
-        Internet all'apertura di questo pannello: senza connessione questi due controlli risultano non verificabili.
+        Internet, se lo consenti (Impostazioni): senza consenso o senza connessione questi due controlli risultano non
+        verificabili.
       </p>
     </div>
   {/if}
@@ -840,6 +892,30 @@
   }
   .esito-non_verificabile {
     color: var(--ri-avviso);
+  }
+  .spiegazione {
+    padding: 0.5rem 0.75rem 0.5rem 3.25rem;
+    margin-bottom: 0.6rem;
+  }
+  .spiegazione,
+  .spiegazione li,
+  .spiegazione p {
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+  .spiegazione h3 {
+    font-size: 0.88rem;
+    margin-bottom: 0.2rem;
+  }
+  .spiegazione ul {
+    margin: 0 0 0.3rem;
+    padding-left: 1.1rem;
+  }
+  .spiegazione p {
+    margin-bottom: 0.4rem;
+  }
+  .pannello-firme:has(.spiegazione) {
+    max-height: 65%;
   }
   .firma-voce dl {
     font-size: 0.85rem;

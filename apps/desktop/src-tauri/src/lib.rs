@@ -237,21 +237,31 @@ async fn dettaglio(file: String, corpo: usize) -> Result<Dettaglio, String> {
 
 /// Verifica completa delle firme: integrità, certificatore accreditato AgID e
 /// revoca. Scarica (o riusa dalla cache) elenco dei certificatori e CRL; senza
-/// connessione i controlli in rete risultano "non verificabili".
+/// connessione i controlli in rete risultano "non verificabili". `in_rete` è il
+/// consenso dell'utente a scaricare: senza, si usano solo le copie salvate.
 #[tauri::command]
 async fn verifica_firme(
     stato: tauri::State<'_, Stato>,
     file: String,
+    in_rete: bool,
 ) -> Result<Vec<rustinvoice_core::firma::Firmatario>, String> {
     let dir = stato.dir_dati.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let grezzo = rustinvoice_core::contenitori::leggi(&file).map_err(|e| e.to_string())?;
-        let elenco = firme_online::elenco(&dir);
-        Ok(rustinvoice_core::firma::verifica_completa(
+        let elenco = firme_online::elenco(&dir, in_rete);
+        let mut firme = rustinvoice_core::firma::verifica_completa(
             &grezzo,
             elenco.as_deref(),
-            &mut |url| firme_online::crl(&dir, url),
-        ))
+            &mut |url| firme_online::crl(&dir, url, in_rete),
+        );
+        if !in_rete {
+            for f in &mut firme {
+                for c in [f.catena.as_mut(), f.revoca.as_mut()].into_iter().flatten() {
+                    firme_online::spiega_senza_consenso(&mut c.dettaglio);
+                }
+            }
+        }
+        Ok(firme)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -264,6 +274,7 @@ async fn verifica_firme(
 async fn verifica_pec(
     stato: tauri::State<'_, Stato>,
     file: String,
+    in_rete: bool,
 ) -> Result<Option<rustinvoice_core::pec::EsitoPec>, String> {
     let dir = stato.dir_dati.clone();
     tauri::async_runtime::spawn_blocking(move || {
@@ -275,9 +286,12 @@ async fn verifica_pec(
             }
             let byte =
                 rustinvoice_core::contenitori::leggi(&contenitore).map_err(|e| e.to_string())?;
-            if let Some(esito) =
-                rustinvoice_core::pec::verifica(&byte, &mut |url| firme_online::crl(&dir, url))
-            {
+            if let Some(mut esito) = rustinvoice_core::pec::verifica(&byte, &mut |url| {
+                firme_online::crl(&dir, url, in_rete)
+            }) {
+                if !in_rete {
+                    firme_online::spiega_senza_consenso(&mut esito.dettaglio);
+                }
                 return Ok(Some(esito));
             }
         }

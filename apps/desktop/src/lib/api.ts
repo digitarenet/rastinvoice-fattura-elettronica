@@ -76,6 +76,8 @@ export interface Impostazioni {
   vista: "moderna" | "standard";
   zoom: number;
   aggiornamenti: boolean;
+  /** Consenso a scaricare elenco AgID e liste di revoca (null: non ancora chiesto). */
+  verifica_in_rete: boolean | null;
 }
 
 export interface EsitoAggiornamenti {
@@ -200,9 +202,9 @@ export const api = {
   dettaglio: (file: string, corpo: number) =>
     invoke<Dettaglio>("dettaglio", { file, corpo }),
   /** Verifica anche certificatore accreditato e revoca (usa Internet). */
-  verificaFirme: (file: string) => invoke<Firmatario[]>("verifica_firme", { file }),
+  verificaFirme: (file: string, inRete: boolean) => invoke<Firmatario[]>("verifica_firme", { file, inRete }),
   /** Firma del gestore della PEC da cui proviene il documento (null se non è una PEC). */
-  verificaPec: (file: string) => invoke<EsitoPec | null>("verifica_pec", { file }),
+  verificaPec: (file: string, inRete: boolean) => invoke<EsitoPec | null>("verifica_pec", { file, inRete }),
   /** Chiede dove salvare e salva; restituisce false se l'utente annulla. */
   salvaAllegato: (file: string, corpo: number, indice: number) =>
     invoke<boolean>("salva_allegato", { file, corpo, indice }),

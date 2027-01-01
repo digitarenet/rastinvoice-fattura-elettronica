@@ -808,6 +808,8 @@
                     onErrore={(m) => mostra(m, "errore")}
                     onAvviso={(m) => mostra(m)}
                     notifiche={notificheDi(selezionata, notifichePerFattura)}
+                    verificaInRete={imp.verifica_in_rete ?? null}
+                    onConsensoRete={(si) => imp && salva({ ...imp, verifica_in_rete: si })}
                   />
                 {:else}
                   <div class="nessuna-selezione text-secondary-ri">

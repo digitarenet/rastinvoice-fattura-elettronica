@@ -85,21 +85,58 @@ fn giorno(d: DateTime<Utc>) -> String {
     d.format("%d/%m/%Y").to_string()
 }
 
-/// OID delle estensioni che limitano o rendono parziale una CRL: non gestite.
+/// OID delle estensioni delle CRL trattate in modo particolare.
 const OID_PUNTO_EMISSIONE: &str = "2.5.29.28";
 const OID_CRL_DELTA: &str = "2.5.29.27";
+const OID_SCADUTI_IN_CRL: &str = "2.5.29.60";
 
-/// Vero se nessuna estensione è critica o cambia ciò che la CRL copre.
-fn estensioni_gestite(estensioni: Option<&[x509_cert::ext::Extension]>) -> bool {
+/// Vero se il punto di emissione (CRL partizionata) riguarda l'indirizzo da
+/// cui è stata scaricata e i certificati degli utenti per ogni motivo.
+fn punto_emissione_compatibile(e: &x509_cert::ext::Extension, url: &str) -> bool {
+    use x509_cert::ext::pkix::crl::dp::IssuingDistributionPoint;
+    let Ok(idp) = IssuingDistributionPoint::from_der(e.extn_value.as_bytes()) else {
+        return false;
+    };
+    if idp.only_contains_ca_certs || idp.only_some_reasons.is_some() || idp.indirect_crl {
+        return false;
+    }
+    match idp.distribution_point {
+        None => true,
+        Some(DistributionPointName::FullName(nomi)) => nomi.iter().any(|n| {
+            matches!(n, GeneralName::UniformResourceIdentifier(u)
+                if u.as_str().eq_ignore_ascii_case(url))
+        }),
+        Some(_) => false,
+    }
+}
+
+/// Vero se nessuna estensione è critica o cambia ciò che la CRL copre, a parte
+/// un punto di emissione compatibile con `url`.
+fn estensioni_gestite(estensioni: Option<&[x509_cert::ext::Extension]>, url: &str) -> bool {
     estensioni.unwrap_or_default().iter().all(|e| {
-        let oid = e.extn_id.to_string();
-        !e.critical && oid != OID_PUNTO_EMISSIONE && oid != OID_CRL_DELTA
+        match e.extn_id.to_string().as_str() {
+            OID_PUNTO_EMISSIONE => punto_emissione_compatibile(e, url),
+            OID_CRL_DELTA => false,
+            _ => !e.critical,
+        }
     })
 }
 
+/// Data da cui la CRL riporta anche i certificati scaduti (ExpiredCertsOnCRL).
+fn scaduti_riportati_dal(crl: &CertificateList) -> Option<DateTime<Utc>> {
+    let e = crl
+        .tbs_cert_list
+        .crl_extensions
+        .iter()
+        .flatten()
+        .find(|e| e.extn_id.to_string() == OID_SCADUTI_IN_CRL)?;
+    let t = der::asn1::GeneralizedTime::from_der(e.extn_value.as_bytes()).ok()?;
+    Some(data(Time::GeneralTime(t)))
+}
+
 /// Verifica che la CRL sia dell'emittente, firmata con la sua chiave, e che
-/// non abbia estensioni che ne limitano la portata.
-fn autentica(crl: &CertificateList, emittente: &Certificate) -> bool {
+/// non abbia estensioni che ne limitano la portata in modo non gestito.
+fn autentica(crl: &CertificateList, emittente: &Certificate, url: &str) -> bool {
     if crl.tbs_cert_list.issuer != *emittente.tbs_certificate().subject()
         || crl.tbs_cert_list.signature != crl.signature_algorithm
     {
@@ -110,13 +147,13 @@ fn autentica(crl: &CertificateList, emittente: &Certificate) -> bool {
         .tbs_certificate()
         .get_extension::<x509_cert::ext::pkix::KeyUsage>()
         .is_ok_and(|u| u.is_none_or(|(_, u)| u.crl_sign()));
-    let gestita = estensioni_gestite(crl.tbs_cert_list.crl_extensions.as_deref())
+    let gestita = estensioni_gestite(crl.tbs_cert_list.crl_extensions.as_deref(), url)
         && crl
             .tbs_cert_list
             .revoked_certificates
             .iter()
             .flatten()
-            .all(|r| estensioni_gestite(r.crl_entry_extensions.as_deref()));
+            .all(|r| estensioni_gestite(r.crl_entry_extensions.as_deref(), url));
     if !firma_crl || !gestita {
         return false;
     }
@@ -168,7 +205,7 @@ pub(crate) fn controlla(
             non_autentica = true;
             continue;
         };
-        if !autentica(&crl, emittente) {
+        if !autentica(&crl, emittente, url) {
             non_autentica = true;
             continue;
         }
@@ -239,7 +276,8 @@ pub(crate) fn controlla(
     }
     // Dopo la scadenza i certificati escono dalle CRL: non si può più dire.
     let scadenza = data(cert.tbs_certificate().validity().not_after);
-    if scadenza < adesso {
+    let scaduti_riportati = scaduti_riportati_dal(&crl).is_some_and(|dal| dal <= scadenza);
+    if scadenza < adesso && !scaduti_riportati {
         return Controllo::nuovo(
             Esito::NonVerificabile,
             format!(

@@ -39,6 +39,10 @@ pub struct Impostazioni {
     /// `true` se all'avvio si controlla la presenza di nuove versioni
     /// (richiede Internet; disattivato in modo predefinito).
     pub aggiornamenti: bool,
+    /// Consenso a scaricare da Internet l'elenco dei certificatori AgID e le
+    /// liste dei certificati revocati per verificare firme e PEC
+    /// (`None` finché l'utente non ha scelto).
+    pub verifica_in_rete: Option<bool>,
 }
 
 impl Impostazioni {

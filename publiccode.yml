@@ -9,8 +9,8 @@ publiccodeYmlVersion: "0"
 name: RastInvoice
 url: "https://github.com/digitarenet/rastinvoice-fattura-elettronica"
 landingURL: "https://www.rastinvoice.it"
-softwareVersion: "1.4.0"
-releaseDate: "2026-11-16"
+softwareVersion: "1.5.0"
+releaseDate: "2027-01-11"
 logo: store/immagini/logo/icona.svg
 
 platforms:
@@ -36,17 +36,19 @@ description:
       Windows, macOS e Linux, anche da chiavetta USB. Apre file XML, P7M
       firmati, archivi ZIP, messaggi EML, MSG e PEC; mostra la fattura nella vista
       con il foglio di stile AssoSoftware o in una vista moderna; verifica la
-      firma digitale e segnala gli errori rispetto ai controlli del Sistema di
+      firma digitale, il certificatore accreditato AgID, la revoca del
+      certificato e la firma del gestore PEC, e segnala gli errori rispetto ai controlli del Sistema di
       Interscambio. Indicizza intere cartelle, anche di rete o su NAS, con
       ricerca a testo libero, rubrica di clienti e fornitori e statistiche su
       fatturato, acquisti e IVA. Collega ricevute e notifiche SdI alle fatture.
       L'interfaccia segue il design system di Designers Italia ed è progettata
       per le WCAG 2.1 AA. Il motore XSLT è interno, quindi la visualizzazione
-      non dipende dal browser. Nessun dato lascia il computer.
+      non dipende dal browser. Nessun dato della fattura lascia il computer.
     features:
       - Apertura di XML, P7M, ZIP, EML, MSG e PEC
       - Vista con foglio di stile AssoSoftware e vista moderna
-      - Verifica della firma digitale
+      - Verifica della firma digitale, del certificatore AgID e della revoca
+      - Verifica della firma del gestore PEC
       - Controlli secondo i codici di errore SdI
       - Archivio di cartelle locali, di rete e NAS con ricerca a testo libero
       - Rubrica clienti e fornitori

@@ -253,6 +253,7 @@ mod test {
     const REVOCATO: &[u8] = include_bytes!("../tests/dati/fiducia/revocato.p7m");
     const CRL_VUOTA: &[u8] = include_bytes!("../tests/dati/fiducia/vuota.der");
     const CRL_REVOCATI: &[u8] = include_bytes!("../tests/dati/fiducia/revocati.der");
+    const CRL_PARTIZIONATA: &[u8] = include_bytes!("../tests/dati/fiducia/partizionata.der");
     const RSA_P7M: &[u8] = include_bytes!("../tests/dati/firma_rsa.xml.p7m");
 
     fn elenco() -> ElencoCertificatori {
@@ -283,6 +284,15 @@ mod test {
         // Con una CRL precedente alla revoca il certificato risulta in regola.
         let v = verifica_completa(REVOCATO, Some(&elenco()), &mut |_| Some(CRL_VUOTA.to_vec()));
         assert_eq!(v[0].revoca.as_ref().unwrap().esito, Esito::Valida);
+    }
+
+    #[test]
+    fn crl_partizionata() {
+        // CRL con punto di emissione critico, come quelle dei certificatori reali.
+        let v = verifica_completa(BUONO, Some(&elenco()), &mut |_| Some(CRL_PARTIZIONATA.to_vec()));
+        assert_eq!(v[0].revoca.as_ref().unwrap().esito, Esito::Valida);
+        let v = verifica_completa(REVOCATO, Some(&elenco()), &mut |_| Some(CRL_PARTIZIONATA.to_vec()));
+        assert_eq!(v[0].revoca.as_ref().unwrap().esito, Esito::NonValida);
     }
 
     #[test]

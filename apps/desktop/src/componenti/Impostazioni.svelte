@@ -221,6 +221,18 @@
   </section>
 
   <section>
+    <h2 class="h5">Verifica delle firme e delle PEC</h2>
+    <div class="form-check">
+      <input id="verifica-in-rete" type="checkbox" checked={imp.verifica_in_rete === true}
+        onchange={(e) => onSalva({ ...imp, verifica_in_rete: (e.currentTarget as HTMLInputElement).checked })} />
+      <label for="verifica-in-rete">Verifica in rete certificatore e revoca</label>
+    </div>
+    <p class="text-secondary-ri mb-0"><small>Scarica da Internet l'elenco dei certificatori accreditati AgID e le liste
+      dei certificati revocati, e li conserva per usarli anche senza connessione. Nessun dato delle fatture viene
+      inviato. Se disattivata, questi controlli risultano non verificabili.</small></p>
+  </section>
+
+  <section>
     <h2 class="h5">Aggiornamenti</h2>
     {#if info.da_store}
       <p class="mb-0">Gli aggiornamenti vengono installati automaticamente dallo store da cui hai scaricato

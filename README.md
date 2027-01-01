@@ -124,8 +124,8 @@ del Microsoft Store è firmata, non mostra avvisi e si aggiorna da sola.
   fino al 200% (vedi [Accessibilità](#accessibilità)).
 - Riga di comando per uso in script e integrazioni (vedi [Riga di comando](#riga-di-comando)).
 - Controllo facoltativo delle nuove versioni, disattivato in modo predefinito. Oltre a questo, Internet serve
-  solo per il download del foglio di stile e, aprendo i dettagli della firma o della PEC, per l'elenco dei
-  certificatori AgID e le liste dei certificati revocati (nessun dato della fattura viene inviato).
+  solo per il download del foglio di stile e, se lo consenti alla prima verifica di una firma o di una PEC, per
+  l'elenco dei certificatori AgID e le liste dei certificati revocati (nessun dato della fattura viene inviato).
 
 **Distribuzione**
 - **Windows:** [Microsoft Store](https://apps.microsoft.com/detail/9P4DGT99P024?hl=it-IT&gl=IT), gratuito: il pacchetto MSIX (`store/microsoft/msix.ps1`) viene
@@ -229,7 +229,7 @@ store/                  testi, immagini e configurazioni per gli store
 
 ## Compilazione
 
-Serve [Rust](https://www.rust-lang.org/tools/install) 1.80 o successivo.
+Serve [Rust](https://www.rust-lang.org/tools/install) 1.98 o successivo (`rustup update` per aggiornarlo).
 
 ```sh
 cargo build --release
@@ -240,7 +240,7 @@ L'eseguibile si trova in `target/release/rastinvoice` (`rastinvoice.exe` su Wind
 
 ### Applicazione desktop
 
-Servono anche [Node.js](https://nodejs.org) 20 o successivo e i prerequisiti di Tauri per il proprio sistema
+Servono anche [Node.js](https://nodejs.org) 20.19, 22.12 o successivo (consigliato il 24) e i prerequisiti di Tauri per il proprio sistema
 ([elenco](https://v2.tauri.app/start/prerequisites/)): su Windows WebView2, già presente in Windows 10 e 11;
 su Linux i pacchetti di sviluppo di WebKitGTK 4.1.
 
