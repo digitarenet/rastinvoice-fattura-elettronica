@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Andrea Re - info@digitare.net
 // Autore: Andrea Re @ 2026 - info@digitare.net
 //
-// Contenitori di fatture: archivi .zip ed email .eml (comprese le PEC, con
-// il messaggio originale annidato in postacert.eml).
+// Contenitori di fatture: archivi .zip, email .eml (comprese le PEC, con
+// il messaggio originale annidato in postacert.eml) e messaggi Outlook .msg.
 //
 // Un documento dentro un contenitore si indica con un percorso "virtuale"
 // formato dal percorso del file seguito da `!/` e dal nome interno, anche su
@@ -27,6 +27,7 @@ const MASSIMO_TOTALE: u64 = 512 * 1024 * 1024;
 pub enum TipoContenitore {
     Zip,
     Email,
+    Outlook,
 }
 
 /// Riconosce un contenitore dall'estensione del nome.
@@ -36,6 +37,8 @@ pub fn tipo_contenitore(nome: &str) -> Option<TipoContenitore> {
         Some(TipoContenitore::Zip)
     } else if n.ends_with(".eml") {
         Some(TipoContenitore::Email)
+    } else if n.ends_with(".msg") {
+        Some(TipoContenitore::Outlook)
     } else {
         None
     }
@@ -70,6 +73,7 @@ pub fn elementi(tipo: TipoContenitore, byte: &[u8]) -> Result<Vec<(String, Vec<u
             allegati_email(byte, 0, &mut v);
             v
         }
+        TipoContenitore::Outlook => elementi_msg(byte)?,
     };
     // Due allegati con lo stesso nome diventano "nome" e "nome (2)".
     let mut visti = std::collections::HashMap::<String, usize>::new();
@@ -528,6 +532,115 @@ fn dividi_multipart<'a>(corpo: &'a [u8], confine: &str) -> Vec<&'a [u8]> {
     parti
 }
 
+// ---------------------------------------------------------------------------
+// Messaggi Outlook .msg
+// ---------------------------------------------------------------------------
+//
+// Un file .msg è un "compound file" OLE: ogni allegato sta in un sotto-archivio
+// `__attach_version1.0_#NNNNNNNN` con nome (0x3707 / 0x3704 / 0x3001),
+// contenuto (0x3701, binario) oppure messaggio incorporato (0x3701, oggetto)
+// e tipo MIME (0x370E).
+
+const MSG_ALLEGATO: &str = "__attach_version1.0_#";
+
+fn elementi_msg(byte: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
+    let mut file = cfb::CompoundFile::open(std::io::Cursor::new(byte))
+        .map_err(|e| format!("messaggio Outlook non valido: {e}"))?;
+    let mut out = Vec::new();
+    allegati_msg(&mut file, Path::new("/"), 0, &mut out);
+    Ok(out)
+}
+
+/// Raccoglie gli allegati di un messaggio (o di un messaggio incorporato).
+fn allegati_msg<F: std::io::Read + std::io::Seek>(
+    file: &mut cfb::CompoundFile<F>,
+    radice: &Path,
+    profondita: usize,
+    out: &mut Vec<(String, Vec<u8>)>,
+) {
+    if profondita > PROFONDITA_MASSIMA {
+        return;
+    }
+    let Ok(voci) = file.read_storage(radice) else {
+        return;
+    };
+    let mut allegati: Vec<_> = voci
+        .filter(|v| v.is_storage() && v.name().starts_with(MSG_ALLEGATO))
+        .map(|v| v.path().to_path_buf())
+        .collect();
+    allegati.sort();
+
+    for allegato in allegati {
+        // Messaggio allegato (ad esempio postacert.eml aperto da Outlook):
+        // si guarda direttamente dentro.
+        let incorporato = allegato.join("__substg1.0_3701000D");
+        if file.is_storage(&incorporato) {
+            allegati_msg(file, &incorporato, profondita + 1, out);
+            continue;
+        }
+        let Some(contenuto) = flusso_msg(file, &allegato.join("__substg1.0_37010102")) else {
+            continue;
+        };
+        let mime = testo_msg(file, &allegato, "370E")
+            .unwrap_or_default()
+            .to_lowercase();
+        // Messaggio firmato (le PEC): Outlook conserva l'intero MIME in un
+        // allegato smime.p7m, che va letto come un'email.
+        if mime.starts_with("multipart/signed") || mime == "message/rfc822" {
+            allegati_email(&contenuto, profondita + 1, out);
+            continue;
+        }
+        let nome = ["3707", "3704", "3001"]
+            .iter()
+            .find_map(|id| testo_msg(file, &allegato, id))
+            .map(|n| pulisci_nome(&n))
+            .unwrap_or_default();
+        if tipo_contenitore(&nome).is_some() || e_documento(&nome) {
+            out.push((nome, contenuto));
+        }
+    }
+}
+
+/// Legge un flusso del file, se esiste e non è troppo grande.
+fn flusso_msg<F: std::io::Read + std::io::Seek>(
+    file: &mut cfb::CompoundFile<F>,
+    percorso: &Path,
+) -> Option<Vec<u8>> {
+    use std::io::Read;
+    if !file.is_stream(percorso) {
+        return None;
+    }
+    let mut flusso = file.open_stream(percorso).ok()?;
+    if flusso.len() > MASSIMO_ELEMENTO {
+        return None;
+    }
+    let mut b = Vec::with_capacity(flusso.len() as usize);
+    flusso.read_to_end(&mut b).ok()?;
+    Some(b)
+}
+
+/// Proprietà di testo di un allegato: Unicode (001F) oppure ANSI (001E).
+fn testo_msg<F: std::io::Read + std::io::Seek>(
+    file: &mut cfb::CompoundFile<F>,
+    allegato: &Path,
+    id: &str,
+) -> Option<String> {
+    let testo = if let Some(b) = flusso_msg(file, &allegato.join(format!("__substg1.0_{id}001F"))) {
+        let unita: Vec<u16> = b
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|c| u16::from_le_bytes(*c))
+            .collect();
+        String::from_utf16_lossy(&unita)
+    } else {
+        let b = flusso_msg(file, &allegato.join(format!("__substg1.0_{id}001E")))?;
+        encoding_rs::WINDOWS_1252.decode(&b).0.into_owned()
+    };
+    let testo = testo.trim_end_matches('\0').trim().to_owned();
+    (!testo.is_empty()).then_some(testo)
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -612,5 +725,99 @@ mod test {
         );
         assert_eq!(aggiungi_suffisso("IT0_1.xml.p7m", 2), "IT0_1 (2).xml.p7m");
         assert_eq!(pulisci_nome("..\\..\\x.xml"), "x.xml");
+    }
+
+    /// Scrive un allegato in un .msg di prova.
+    fn allegato_msg(
+        f: &mut cfb::CompoundFile<std::io::Cursor<Vec<u8>>>,
+        dove: &str,
+        n: usize,
+        nome: Option<&str>,
+        mime: Option<&str>,
+        dati: &[u8],
+    ) {
+        use std::io::Write;
+        let a = format!("{dove}/__attach_version1.0_#{n:08X}");
+        f.create_storage(&a).unwrap();
+        if let Some(nome) = nome {
+            let utf16: Vec<u8> = nome.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
+            f.create_stream(format!("{a}/__substg1.0_3707001F"))
+                .unwrap()
+                .write_all(&utf16)
+                .unwrap();
+        }
+        if let Some(mime) = mime {
+            f.create_stream(format!("{a}/__substg1.0_370E001E"))
+                .unwrap()
+                .write_all(mime.as_bytes())
+                .unwrap();
+        }
+        f.create_stream(format!("{a}/__substg1.0_37010102"))
+            .unwrap()
+            .write_all(dati)
+            .unwrap();
+    }
+
+    #[test]
+    fn messaggio_outlook() {
+        let mut f = cfb::CompoundFile::create(std::io::Cursor::new(Vec::new())).unwrap();
+        // Fattura allegata direttamente.
+        allegato_msg(
+            &mut f,
+            "",
+            0,
+            Some("IT01234567890_00003.xml"),
+            None,
+            FATTURA.as_bytes(),
+        );
+        // Allegato non pertinente.
+        allegato_msg(&mut f, "", 1, Some("logo.png"), None, b"png");
+        // Messaggio incorporato con una fattura.
+        let inc = "/__attach_version1.0_#00000002/__substg1.0_3701000D";
+        f.create_storage_all(inc).unwrap();
+        allegato_msg(
+            &mut f,
+            inc,
+            0,
+            Some("IT01234567890_00004.xml"),
+            None,
+            FATTURA.as_bytes(),
+        );
+        // PEC firmata conservata da Outlook come smime.p7m.
+        allegato_msg(
+            &mut f,
+            "",
+            3,
+            Some("smime.p7m"),
+            Some("multipart/signed"),
+            &email_pec(),
+        );
+        // PEC allegata come file .eml.
+        allegato_msg(&mut f, "", 4, Some("pec.eml"), None, &email_pec());
+        f.flush().unwrap();
+        let dati = f.into_inner().into_inner();
+
+        let trovati = espandi(TipoContenitore::Outlook, &dati).unwrap();
+        let percorsi: Vec<_> = trovati.iter().map(|t| t.percorso.as_str()).collect();
+        assert_eq!(
+            percorsi,
+            [
+                "IT01234567890_00003.xml",
+                "IT01234567890_00004.xml",
+                "postacert.eml!/IT01234567890_00001.xml",
+                "pec.eml!/postacert.eml!/IT01234567890_00001.xml",
+            ]
+        );
+        assert!(trovati.iter().all(|t| t.byte == FATTURA.as_bytes()));
+
+        let dir = std::env::temp_dir().join(format!("ri_msg_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("posta.msg");
+        std::fs::write(&file, &dati).unwrap();
+        let virtuale = format!("{}!/postacert.eml!/IT01234567890_00001.xml", file.display());
+        assert_eq!(leggi(&virtuale).unwrap(), FATTURA.as_bytes());
+        let _ = std::fs::remove_dir_all(dir);
+
+        assert!(elementi(TipoContenitore::Outlook, b"non un msg").is_err());
     }
 }

@@ -3767,6 +3767,7 @@ name = "rustinvoice-core"
 version = "1.5.0"
 dependencies = [
  "base64 0.22.1",
+ "cfb",
  "chrono",
  "encoding_rs",
  "p256",

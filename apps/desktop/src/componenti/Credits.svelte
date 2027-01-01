@@ -29,6 +29,7 @@
     { nome: 'printpdf', autori: 'Felix Schütt', licenza: 'MIT' },
     { nome: 'ttf-parser', autori: 'Yevhenii Reizner', licenza: 'MIT / Apache-2.0' },
     { nome: 'zip', autori: 'Mathijs van de Nes, Marli Frost, Ryan Levick, Chris Hennick', licenza: 'MIT' },
+    { nome: 'cfb', autori: 'Matthew D. Steele', licenza: 'MIT' },
     { nome: 'rsa, sha1, sha2, p256, p384', autori: 'RustCrypto Developers', licenza: 'MIT / Apache-2.0' },
     { nome: 'calamine', autori: 'Johann Tuffe e contributori', licenza: 'MIT' },
     { nome: 'PDF.js', autori: 'Mozilla e contributori', licenza: 'Apache-2.0' },

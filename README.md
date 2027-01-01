@@ -70,7 +70,7 @@ del Microsoft Store è firmata, non mostra avvisi e si aggiorna da sola.
 - File `.xml` in UTF-8, UTF-16, ISO-8859-1 e Windows-1252.
 - File firmati `.p7m` in formato DER, BER o base64, anche con più firme annidate.
 - Lotti con più documenti nello stesso file.
-- Archivi `.zip` ed email PEC `.eml` letti al loro interno, senza estrarli.
+- Archivi `.zip`, email PEC `.eml` e messaggi Outlook `.msg` letti al loro interno, senza estrarli.
 - Cartelle intere con tutte le sottocartelle, anche su disco di rete o NAS, più file singoli e trascina e rilascia
   di file e cartelle.
 - Indice locale per avvii rapidi anche con decine di migliaia di documenti.
@@ -197,7 +197,7 @@ per scaricare il foglio di stile ufficiale o controllare le nuove versioni.
 
 **Si possono vedere le fatture scaricate dal cassetto fiscale o ricevute via PEC?**
 Sì: si possono aprire i file scaricati dal portale Fatture e Corrispettivi dell'Agenzia delle Entrate, gli
-archivi `.zip` e le email PEC `.eml`, senza estrarli.
+archivi `.zip`, le email PEC `.eml` e i messaggi Outlook `.msg`, senza estrarli.
 
 **Funziona anche con le fatture verso la Pubblica Amministrazione?**
 Sì: fattura PA (FPA12), fattura tra privati (FPR12) e fattura semplificata (FSM10), secondo le specifiche
@@ -276,7 +276,7 @@ semplificate e notifiche SdI.
 | --- | --- |
 | `rastinvoice info <FILE>` | Riepilogo leggibile: formato, busta firmata, cedente e cessionario, per ogni documento tipo, numero, data, righe, totale, prima scadenza e allegati. Per le notifiche SdI: tipo, file a cui si riferisce, identificativo SdI ed errori. |
 | `rastinvoice json <FILE>` | Intero modello dati in JSON, utile per integrazioni e altri programmi. |
-| `rastinvoice scansiona <CARTELLA>` | Legge la cartella e tutte le sottocartelle, anche dentro archivi `.zip` ed email `.eml`, e stampa un elenco CSV separato da `;`. Colonne: `file`, `tipo`, `cedente`, `piva_cedente`, `cessionario`, `piva_cessionario`, `tipo_documento`, `numero`, `data`, `totale`. |
+| `rastinvoice scansiona <CARTELLA>` | Legge la cartella e tutte le sottocartelle, anche dentro archivi `.zip` ed email `.eml` e `.msg`, e stampa un elenco CSV separato da `;`. Colonne: `file`, `tipo`, `cedente`, `piva_cedente`, `cessionario`, `piva_cessionario`, `tipo_documento`, `numero`, `data`, `totale`. |
 | `rastinvoice help [COMANDO]` | Guida generale o di un comando. |
 | `rastinvoice --version` | Versione del programma. |
 
@@ -330,6 +330,7 @@ Si ringraziano gli autori delle librerie open source su cui si basa il progetto.
 | [printpdf](https://github.com/fschutt/printpdf) | Felix Schütt | MIT |
 | [ttf-parser](https://github.com/harfbuzz/ttf-parser) | Yevhenii Reizner | MIT / Apache-2.0 |
 | [zip](https://github.com/zip-rs/zip2) | Mathijs van de Nes, Marli Frost, Ryan Levick, Chris Hennick | MIT |
+| [cfb](https://github.com/mdsteele/rust-cfb) | Matthew D. Steele | MIT |
 | [rsa](https://github.com/RustCrypto/RSA), [sha1, sha2](https://github.com/RustCrypto/hashes), [p256, p384](https://github.com/RustCrypto/elliptic-curves) | RustCrypto Developers | MIT / Apache-2.0 |
 | [calamine](https://github.com/tafia/calamine) | Johann Tuffe e contributori | MIT |
 | [PDF.js](https://mozilla.github.io/pdf.js/) | Mozilla e contributori | Apache-2.0 |

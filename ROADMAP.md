@@ -7,7 +7,6 @@ Cose da fare. Quelle completate passano nel [registro delle modifiche](docs/CHAN
 - PDF con il foglio di stile scelto (Moderna o AssoSoftware)
 - Verifica della catena di certificazione e della revoca delle firme
 - Verifica delle email PEC
-- Lettura dei file Outlook `.msg`
 - macOS: versione per Intel completa
 
 ## Dopo la 1.5.0

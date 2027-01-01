@@ -34,7 +34,7 @@ description:
       RastInvoice è un visualizzatore open source di fatture elettroniche
       italiane, emesse e ricevute. Non richiede installazione e funziona su
       Windows, macOS e Linux, anche da chiavetta USB. Apre file XML, P7M
-      firmati, archivi ZIP, messaggi EML e PEC; mostra la fattura nella vista
+      firmati, archivi ZIP, messaggi EML, MSG e PEC; mostra la fattura nella vista
       con il foglio di stile AssoSoftware o in una vista moderna; verifica la
       firma digitale e segnala gli errori rispetto ai controlli del Sistema di
       Interscambio. Indicizza intere cartelle, anche di rete o su NAS, con
@@ -44,7 +44,7 @@ description:
       per le WCAG 2.1 AA. Il motore XSLT è interno, quindi la visualizzazione
       non dipende dal browser. Nessun dato lascia il computer.
     features:
-      - Apertura di XML, P7M, ZIP, EML e PEC
+      - Apertura di XML, P7M, ZIP, EML, MSG e PEC
       - Vista con foglio di stile AssoSoftware e vista moderna
       - Verifica della firma digitale
       - Controlli secondo i codici di errore SdI

@@ -168,7 +168,7 @@ fn scansiona(cartella: &Path) -> Result<(), String> {
             .file_name()
             .map(|n| n.to_string_lossy().to_lowercase())
             .unwrap_or_default();
-        // Documenti singoli oppure contenuti in archivi .zip ed email .eml.
+        // Documenti singoli oppure contenuti in archivi .zip ed email .eml e .msg.
         let documenti: Vec<(String, Result<Documento, String>)> =
             if let Some(tipo) = contenitori::tipo_contenitore(&nome) {
                 match std::fs::read(percorso)

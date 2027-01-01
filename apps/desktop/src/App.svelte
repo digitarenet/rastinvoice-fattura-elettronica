@@ -238,13 +238,13 @@
   async function apriFile() {
     const scelta = await open({
       multiple: true,
-      filters: [{ name: "Fatture elettroniche, archivi zip, email", extensions: ["xml", "p7m", "zip", "eml", "XML", "P7M", "ZIP", "EML"] }],
+      filters: [{ name: "Fatture elettroniche, archivi zip, email", extensions: ["xml", "p7m", "zip", "eml", "msg", "XML", "P7M", "ZIP", "EML", "MSG"] }],
     });
     if (!scelta) return;
     gestisciRilascio(Array.isArray(scelta) ? scelta : [scelta]);
   }
 
-  const eFattura = (p: string) => /\.(xml|p7m|zip|eml)$/i.test(p);
+  const eFattura = (p: string) => /\.(xml|p7m|zip|eml|msg)$/i.test(p);
 
   function gestisciRilascio(percorsi: string[]) {
     if (!imp || percorsi.length === 0) return;
@@ -662,7 +662,7 @@
                 <h1 class="h3">Benvenuto in RastInvoice</h1>
                 <p class="lead">Il visualizzatore di fatture elettroniche che funziona senza installazione e senza connessione.</p>
                 <ol>
-                  <li><strong>Scegli una cartella</strong> che contiene fatture .xml o .p7m, anche dentro archivi .zip o email PEC .eml: verrà letta con tutte le sottocartelle.</li>
+                  <li><strong>Scegli una cartella</strong> che contiene fatture .xml o .p7m, anche dentro archivi .zip, email PEC .eml o messaggi Outlook .msg: verrà letta con tutte le sottocartelle.</li>
                   <li><strong>Oppure trascina i file</strong> direttamente in questa finestra: potrai copiarli nell'archivio dell'app o lasciarli dove sono.</li>
                   <li><strong>Indica la tua partita IVA</strong> nelle impostazioni per separare le fatture ricevute da quelle emesse.</li>
                 </ol>
@@ -771,7 +771,7 @@
                           <span class="segni">
                             {#if contrassegnate.has(v.id)}<Icona nome="it-star-full" dimensione="xs" classe="stella" titolo="Contrassegnata" />{/if}
                             {#if v.firmato}<Icona nome="it-file-signed" dimensione="xs" titolo="Firmata (.p7m)" />{/if}
-                            {#if v.contenitore}<Icona nome={/\.eml$/i.test(v.contenitore) ? "it-mail" : "it-box"} dimensione="xs" titolo="Contenuta in {v.contenitore}" />{/if}
+                            {#if v.contenitore}<Icona nome={/\.(eml|msg)$/i.test(v.contenitore) ? "it-mail" : "it-box"} dimensione="xs" titolo="Contenuta in {v.contenitore}" />{/if}
                             {#if v.allegati > 0}<Icona nome="it-clip" dimensione="xs" titolo="{v.allegati} allegati" />{/if}
                             {#if v.controlli > 0}<Icona nome="it-error" dimensione="xs" classe="errore-controllo" titolo="{v.controlli} controlli non superati" />{/if}
                             {#if v.avvisi > 0}<Icona nome="it-warning-circle" dimensione="xs" classe="anomalia" titolo="{v.avvisi} anomalie di lettura" />{/if}
@@ -934,7 +934,7 @@
     <div class="rilascio" aria-hidden="true">
       <div>
         <Icona nome="it-upload" dimensione="lg" />
-        <p class="h4 mt-3">Rilascia qui fatture .xml, .p7m, archivi .zip, email .eml o cartelle</p>
+        <p class="h4 mt-3">Rilascia qui fatture .xml, .p7m, archivi .zip, email .eml e .msg o cartelle</p>
       </div>
     </div>
   {/if}
