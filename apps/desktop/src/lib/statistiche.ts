@@ -89,12 +89,10 @@ export interface Statistiche {
   esclusi: { duplicati: number; valuta: number; comunicazioni: number };
 }
 
-/** Soglia dei ricavi del regime forfettario per l'IVA (legge 190/2014). */
+/** Soglia dei ricavi del regime forfettario (art. 1, c. 54, legge 190/2014). */
 export const SOGLIA_FORFETTARIO = 85_000;
-/** Soglia per le imposte sui redditi (legge di bilancio 2027). */
-export const SOGLIA_FORFETTARIO_REDDITI = 100_000;
-/** Soglia dei ricavi commerciali per il forfettario di ODV e APS (art. 86 D.Lgs. 117/2017). */
-export const SOGLIA_TERZO_SETTORE = 130_000;
+/** Soglia del forfettario di ODV e APS (art. 86 D.Lgs. 117/2017, modificato dal D.Lgs. 186/2025). */
+export const SOGLIA_TERZO_SETTORE = 85_000;
 /** Sotto questa soglia il bollo del trimestre può essere versato con il successivo. */
 export const SOGLIA_BOLLO = 5_000;
 

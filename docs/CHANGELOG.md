@@ -19,7 +19,6 @@ Novità, miglioramenti e correzioni di RastInvoice (fino alla 0.9.0 chiamato Rus
 
 ### Modificato
 - Pulsanti Stampa e PDF con etichetta e stile indicato.
-- Statistiche: soglie del forfettario aggiornate alla legge di bilancio 2027.
 
 ### Corretto
 - Ctrl+P stampa la fattura mostrata.

@@ -12,7 +12,6 @@
   import type { Voce } from "../lib/api";
   import {
     SOGLIA_FORFETTARIO,
-    SOGLIA_FORFETTARIO_REDDITI,
     SOGLIA_TERZO_SETTORE,
     breve,
     calcola,
@@ -189,14 +188,12 @@
             <span class="dettaglio">
               Ricavi € {euro(s.ricavi)}{#if s.emesse.contributi}{" "}(senza € {euro(s.emesse.contributi)} di contributi integrativi){/if}.
               {#if s.ricavi > soglia}
-                Oltre la soglia{s.regime === "forfettario" ? ": dal prossimo anno le fatture vanno emesse con IVA" : ""}.
+                Oltre la soglia.
               {:else}
                 Restano € {euro(soglia - s.ricavi)} prima della soglia.
               {/if}
-              {#if s.regime === "forfettario"}
-                Per le imposte sui redditi la soglia è € {euro(SOGLIA_FORFETTARIO_REDDITI)} (legge di bilancio 2027).
-              {/if}
-              Calcolo per data fattura, non per incasso: verifica con il tuo commercialista.
+              Calcolo per data fattura, non per incasso. Soglie e conseguenze del superamento cambiano con le leggi: verificale
+              con il tuo commercialista.
             </span>
           </div>
         {/if}
