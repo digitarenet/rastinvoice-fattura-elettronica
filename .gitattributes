@@ -10,5 +10,7 @@
 *.ico binary
 *.icns binary
 *.p7m binary
+*.der binary
+*.eml binary
 *.zip binary
 *.woff2 binary
