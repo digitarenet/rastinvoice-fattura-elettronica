@@ -10,6 +10,7 @@ Novità, miglioramenti e correzioni di RastInvoice (fino alla 0.9.0 chiamato Rus
 - PDF della fattura anche con lo stile AssoSoftware.
 - Verifica del certificatore accreditato AgID e della revoca delle firme.
 - Verifica della firma del gestore sulle email PEC.
+- Avviso delle nuove versioni con l'elenco delle novità, solo con il consenso.
 
 ### Modificato
 - Pulsanti Stampa e PDF con etichetta e stile indicato.

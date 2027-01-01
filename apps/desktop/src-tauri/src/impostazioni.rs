@@ -43,6 +43,9 @@ pub struct Impostazioni {
     /// liste dei certificati revocati per verificare firme e PEC
     /// (`None` finché l'utente non ha scelto).
     pub verifica_in_rete: Option<bool>,
+    /// `true` se all'utente è già stato chiesto il consenso per il controllo
+    /// delle nuove versioni (finestra mostrata dal secondo avvio).
+    pub aggiornamenti_chiesto: bool,
 }
 
 impl Impostazioni {

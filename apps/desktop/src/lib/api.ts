@@ -78,12 +78,20 @@ export interface Impostazioni {
   aggiornamenti: boolean;
   /** Consenso a scaricare elenco AgID e liste di revoca (null: non ancora chiesto). */
   verifica_in_rete: boolean | null;
+  aggiornamenti_chiesto: boolean;
+}
+
+export interface Novita {
+  versione: string;
+  gruppi: { titolo: string; voci: string[] }[];
 }
 
 export interface EsitoAggiornamenti {
   attuale: string;
   ultima: string;
   disponibile: boolean;
+  /** Novità delle versioni successive a quella in uso, dalla più recente. */
+  novita: Novita[];
 }
 
 export interface Avvio {
@@ -95,7 +103,7 @@ export interface Avvio {
   cartella_standard: string;
   cartella_portable: string;
   portable_possibile: boolean;
-  /** microsoft-store, mac-app-store, flathub, snap oppure diretta. */
+  /** microsoft-store, mac-app-store, flathub, snap, aur oppure diretta. */
   distribuzione: string;
   /** Installato da uno store: aggiornamenti e cartella dati li gestisce lo store. */
   da_store: boolean;
@@ -225,6 +233,7 @@ export const api = {
   apriDownload: () => invoke<void>("apri_download"),
   /** Installa l'ultima versione; restituisce quella installata o null se non ce n'è una nuova. */
   installaAggiornamento: () => invoke<string | null>("installa_aggiornamento"),
+  apriStore: () => invoke<void>("apri_store"),
   riavvia: () => invoke<void>("riavvia"),
   scriviEmail: (oggetto: string, testo: string) => invoke<void>("scrivi_email", { oggetto, testo }),
   apriDonazione: (url: string) => invoke<void>("apri_donazione", { url }),

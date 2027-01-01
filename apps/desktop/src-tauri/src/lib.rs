@@ -51,7 +51,8 @@ struct Avvio {
 }
 
 /// Riconosce il canale di distribuzione: `microsoft-store`, `mac-app-store`,
-/// `flathub`, `snap` oppure `diretta` (pacchetti scaricati o compilati in proprio).
+/// `flathub`, `snap`, `aur` (pacchetto `rastinvoice-bin` di Arch Linux)
+/// oppure `diretta` (pacchetti scaricati o compilati in proprio).
 fn distribuzione() -> &'static str {
     if std::env::var_os("FLATPAK_ID").is_some() {
         return "flathub";
@@ -82,8 +83,32 @@ fn distribuzione() -> &'static str {
     {
         return "mac-app-store";
     }
+    if cfg!(target_os = "linux") && exe.starts_with("/usr") && installato_con_pacman() {
+        return "aur";
+    }
     "diretta"
 }
+
+/// Vero se il pacchetto di RastInvoice è nel registro di pacman (Arch Linux):
+/// lo aggiorna il gestore dei pacchetti, non l'applicazione.
+fn installato_con_pacman() -> bool {
+    std::fs::read_dir("/var/lib/pacman/local").is_ok_and(|d| {
+        d.flatten()
+            .any(|e| e.file_name().to_string_lossy().starts_with("rastinvoice"))
+    })
+}
+
+/// Vero se il programma viene da uno store, che gestisce aggiornamenti e
+/// cartella dati.
+fn da_store() -> bool {
+    matches!(
+        distribuzione(),
+        "microsoft-store" | "mac-app-store" | "flathub" | "snap"
+    )
+}
+
+/// Identificativo di RastInvoice sul Microsoft Store.
+const ID_MICROSOFT_STORE: &str = "9P4DGT99P024";
 
 #[tauri::command]
 fn avvio(stato: tauri::State<'_, Stato>) -> Avvio {
@@ -99,7 +124,7 @@ fn avvio(stato: tauri::State<'_, Stato>) -> Avvio {
             .unwrap_or_default(),
         portable_possibile: impostazioni::portable_possibile(),
         distribuzione: distribuzione(),
-        da_store: distribuzione() != "diretta",
+        da_store: da_store(),
         aggiornamento_integrato: if distribuzione() == "diretta" {
             aggiornamenti::integrato()
         } else {
@@ -649,6 +674,10 @@ fn scrivi_email(oggetto: String, testo: String) -> Result<(), String> {
 /// Controlla se è stata pubblicata una versione più recente.
 #[tauri::command]
 async fn controlla_aggiornamenti() -> Result<aggiornamenti::Esito, String> {
+    // Le versioni degli store si aggiornano dallo store: nessuna richiesta in rete.
+    if da_store() {
+        return Err("gli aggiornamenti li gestisce lo store".into());
+    }
     tauri::async_runtime::spawn_blocking(aggiornamenti::controlla)
         .await
         .map_err(|e| e.to_string())?
@@ -668,6 +697,18 @@ async fn installa_aggiornamento(app: tauri::AppHandle) -> Result<Option<String>,
 #[tauri::command]
 fn riavvia(app: tauri::AppHandle) {
     app.restart();
+}
+
+/// Apre la pagina di RastInvoice nello store da cui è stato installato, per
+/// controllare gli aggiornamenti. Non si collega a Internet: lo fa lo store.
+#[tauri::command]
+fn apri_store() -> Result<(), String> {
+    let url = match distribuzione() {
+        "microsoft-store" => format!("ms-windows-store://pdp/?productid={ID_MICROSOFT_STORE}"),
+        "flathub" => "appstream://net.digitare.rastinvoice".to_string(),
+        _ => return Err("pagina dello store non disponibile".into()),
+    };
+    tauri_plugin_opener::open_url(url, None::<&str>).map_err(|e| e.to_string())
 }
 
 /// Apre nel browser la pagina di download dell'ultima versione.
@@ -932,7 +973,8 @@ pub fn avvia() {
             riavvia,
             apri_download,
             scrivi_email,
-            apri_donazione
+            apri_donazione,
+            apri_store
         ])
         .run(tauri::generate_context!())
         .expect("errore durante l'avvio dell'applicazione");

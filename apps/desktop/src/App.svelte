@@ -10,7 +10,7 @@
   import logo from "./assets/logo.svg";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { open } from "@tauri-apps/plugin-dialog";
-  import { api, type Avvio, type Esito, type Impostazioni as Imp, type StatoFoglio, type Voce } from "./lib/api";
+  import { api, type Avvio, type Esito, type EsitoAggiornamenti, type Impostazioni as Imp, type StatoFoglio, type Voce } from "./lib/api";
   import {
     controparte,
     csv,
@@ -30,6 +30,7 @@
   import Credits from "./componenti/Credits.svelte";
   import SceltaDati from "./componenti/SceltaDati.svelte";
   import Statistiche from "./componenti/Statistiche.svelte";
+  import ElencoNovita from "./componenti/ElencoNovita.svelte";
   import { aggiornamento } from "./lib/aggiornamento.svelte";
 
   type Vista = "documenti" | "statistiche" | "rubrica" | "messaggi" | "impostazioni" | "credits";
@@ -95,6 +96,12 @@
   const notificheOrdinate = $derived([...esito.messaggi].sort((a, b) => b.data.localeCompare(a.data)));
   let legendaAperta = $state(false);
   let sceltaDatiFatta = $state(false);
+  // Consenso al controllo delle nuove versioni, chiesto dal secondo avvio.
+  let chiediConsenso = $state(false);
+  // Nuova versione trovata all'avvio, con le novità rispetto a quella in uso.
+  let nuovaVersione = $state<EsitoAggiornamenti | null>(null);
+  let installazione = $state(false);
+  let erroreInstallazione = $state("");
 
   const anni = $derived([...new Set(esito.voci.map((v) => v.anno).filter((a) => a > 0))].sort((a, b) => b - a));
   // Con un anno scelto, tutti/ricevute/emesse contano solo i documenti di quell'anno: sono i filtri
@@ -164,23 +171,11 @@
       info = await api.avvio();
       imp = info.impostazioni;
       foglio = await api.foglioStato();
-      if (imp.aggiornamenti && !info.da_store) {
-        // Controllo facoltativo, in silenzio se non c'è rete.
-        if (info.aggiornamento_integrato === "automatico") {
-          // AppImage: la nuova versione si installa da sola e vale dal prossimo avvio.
-          api.installaAggiornamento()
-            .then((v) => {
-              if (!v) return;
-              aggiornamento.installata = v;
-              mostra(`RastInvoice è stato aggiornato alla versione ${v}: sarà attiva al prossimo avvio.`);
-            })
-            .catch(() => {});
-        } else {
-          const dove = info.aggiornamento_integrato === "pacchetto" ? "installala" : "scaricala";
-          api.controllaAggiornamenti()
-            .then((e) => e.disponibile && mostra(`È disponibile la versione ${e.ultima}: ${dove} da Impostazioni.`))
-            .catch(() => {});
-        }
+      if (!info.da_store) {
+        if (imp.aggiornamenti) controllaNuovaVersione();
+        // Dal secondo avvio (al primo si sceglie dove salvare i dati) si chiede
+        // una volta se controllare le nuove versioni: senza consenso nessuna rete.
+        else if (!imp.aggiornamenti_chiesto && !info.primo_avvio) chiediConsenso = true;
       }
       await scansiona();
       smetti = await getCurrentWebview().onDragDropEvent((e) => {
@@ -195,6 +190,46 @@
     })().catch((e) => mostra(String(e), "errore"));
     return () => smetti?.();
   });
+
+  // Controllo facoltativo delle nuove versioni, in silenzio se non c'è rete.
+  async function controllaNuovaVersione() {
+    if (!info) return;
+    try {
+      const e = await api.controllaAggiornamenti();
+      if (!e.disponibile) return;
+      if (info.aggiornamento_integrato === "automatico") {
+        // AppImage: la nuova versione si installa da sola e vale dal prossimo avvio.
+        const v = await api.installaAggiornamento();
+        if (!v) return;
+        aggiornamento.installata = v;
+      }
+      nuovaVersione = e;
+    } catch {
+      // Nessuna rete o risposta non valida: se ne riparla al prossimo avvio.
+    }
+  }
+
+  async function rispondiConsenso(si: boolean) {
+    chiediConsenso = false;
+    if (!imp) return;
+    await salva({ ...imp, aggiornamenti: si, aggiornamenti_chiesto: true });
+    if (si) controllaNuovaVersione();
+  }
+
+  // Pacchetti .deb e .rpm: installazione su richiesta (chiede la password).
+  async function installaNuovaVersione() {
+    installazione = true;
+    erroreInstallazione = "";
+    try {
+      const v = await api.installaAggiornamento();
+      if (v) aggiornamento.installata = v;
+      else nuovaVersione = null;
+    } catch (e) {
+      erroreInstallazione = `Aggiornamento non riuscito: ${e}`;
+    } finally {
+      installazione = false;
+    }
+  }
 
   function mostra(testo: string, tipo: "info" | "errore" = "info") {
     avviso = { testo, tipo };
@@ -947,6 +982,61 @@
         <h2 id="titolo-dati" class="h5">Dove vuoi salvare i dati di RastInvoice?</h2>
         <SceltaDati {info} etichettaConferma="Inizia" onFatto={() => (sceltaDatiFatta = true)} />
         <p class="text-secondary-ri mt-3 mb-0"><small>Si può cambiare in seguito dalle Impostazioni.</small></p>
+      </div>
+    </div>
+  {/if}
+
+  {#if chiediConsenso}
+    <div class="velo" role="dialog" aria-modal="true" aria-labelledby="titolo-consenso" use:modale={() => (chiediConsenso = false)}>
+      <div class="finestra ri-pannello">
+        <h2 id="titolo-consenso" class="h5">Vuoi sapere quando esce una nuova versione?</h2>
+        <p>RastInvoice non si collega a Internet senza il tuo permesso. Se acconsenti, a ogni avvio controlla se è
+          disponibile una nuova versione e ti mostra le novità e le correzioni rispetto a quella che usi.</p>
+        <p class="text-secondary-ri"><small>Il programma legge solo il numero dell'ultima versione e l'elenco delle
+          modifiche pubblicati su GitHub: non invia dati su di te né sulle tue fatture. Puoi cambiare idea in qualsiasi
+          momento dalle Impostazioni.</small></p>
+        <div class="d-flex gap-2 justify-content-end mt-3">
+          <button class="btn btn-outline-secondary btn-sm" onclick={() => rispondiConsenso(false)}>No, grazie</button>
+          <button class="btn btn-primary btn-sm" onclick={() => rispondiConsenso(true)}>Sì, controlla</button>
+        </div>
+      </div>
+    </div>
+  {/if}
+
+  {#if nuovaVersione && info}
+    <div class="velo" role="dialog" aria-modal="true" aria-labelledby="titolo-versione" use:modale={() => (nuovaVersione = null)}>
+      <div class="finestra ri-pannello">
+        {#if aggiornamento.installata}
+          <h2 id="titolo-versione" class="h5">RastInvoice è stato aggiornato alla versione {aggiornamento.installata}</h2>
+          <p>La nuova versione sarà attiva al prossimo avvio. Ecco cosa cambia rispetto alla {nuovaVersione.attuale}:</p>
+        {:else}
+          <h2 id="titolo-versione" class="h5">È disponibile RastInvoice {nuovaVersione.ultima}</h2>
+          <p>Stai usando la versione {nuovaVersione.attuale}.{nuovaVersione.novita.length ? " Ecco cosa cambia:" : ""}</p>
+        {/if}
+        <ElencoNovita novita={nuovaVersione.novita} />
+        {#if info.distribuzione === "aur" && !aggiornamento.installata}
+          <p class="mb-0"><small>Aggiorna RastInvoice con il gestore dei pacchetti, per esempio <code>yay -Syu</code>.</small></p>
+        {/if}
+        {#if erroreInstallazione}
+          <div class="alert alert-danger mt-2 py-2" role="alert">{erroreInstallazione}</div>
+        {/if}
+        <div class="d-flex gap-2 justify-content-end mt-3">
+          <button class="btn btn-outline-secondary btn-sm" onclick={() => (nuovaVersione = null)}>
+            {aggiornamento.installata ? "Più tardi" : "Chiudi"}
+          </button>
+          {#if aggiornamento.installata}
+            <button class="btn btn-primary btn-sm" onclick={() => api.riavvia()}>Riavvia ora</button>
+          {:else if info.aggiornamento_integrato === "pacchetto"}
+            <button class="btn btn-primary btn-sm" onclick={installaNuovaVersione} disabled={installazione}>
+              <Icona nome="it-download" classe="bianca" />
+              {installazione ? "Installazione in corso..." : "Installa"}
+            </button>
+          {:else if info.distribuzione !== "aur"}
+            <button class="btn btn-primary btn-sm" onclick={() => { api.apriDownload(); nuovaVersione = null; }}>
+              <Icona nome="it-download" classe="bianca" /> Scarica
+            </button>
+          {/if}
+        </div>
       </div>
     </div>
   {/if}

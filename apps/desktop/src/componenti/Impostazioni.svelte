@@ -11,6 +11,7 @@
   import { normalizzaIdentificativo } from "../lib/archivio";
   import Icona from "./Icona.svelte";
   import { aggiornamento } from "../lib/aggiornamento.svelte";
+  import ElencoNovita from "./ElencoNovita.svelte";
 
   let {
     imp,
@@ -235,17 +236,28 @@
   <section>
     <h2 class="h5">Aggiornamenti</h2>
     {#if info.da_store}
-      <p class="mb-0">Gli aggiornamenti vengono installati automaticamente dallo store da cui hai scaricato
-        RastInvoice.</p>
+      <p class="mb-2">Gli aggiornamenti vengono installati automaticamente dallo store da cui hai scaricato
+        RastInvoice: il programma non si collega a Internet per controllarli.</p>
+      {#if info.distribuzione === "microsoft-store" || info.distribuzione === "flathub"}
+        <button class="btn btn-outline-primary btn-xs" onclick={() => api.apriStore().catch((e) => (messaggioAggiornamenti = String(e)))}>
+          {info.distribuzione === "microsoft-store" ? "Apri Microsoft Store" : "Apri il centro software"}
+        </button>
+        {#if messaggioAggiornamenti}
+          <div class="alert alert-info mt-3 py-2" role="status">{messaggioAggiornamenti}</div>
+        {/if}
+      {/if}
     {:else}
     <div class="form-check">
       <input id="aggiornamenti" type="checkbox" checked={imp.aggiornamenti}
-        onchange={(e) => onSalva({ ...imp, aggiornamenti: (e.currentTarget as HTMLInputElement).checked })} />
+        onchange={(e) => onSalva({ ...imp, aggiornamenti: (e.currentTarget as HTMLInputElement).checked, aggiornamenti_chiesto: true })} />
       <label for="aggiornamenti">{info.aggiornamento_integrato === "automatico"
         ? "Controlla all'avvio se c'è una nuova versione e installala"
         : "Controlla all'avvio se c'è una nuova versione"}</label>
     </div>
-    <p class="text-secondary-ri mb-2"><small>Richiede Internet: l'applicazione legge solo il numero dell'ultima versione pubblicata e non invia dati.
+    <p class="text-secondary-ri mb-2"><small>Richiede Internet: l'applicazione legge solo il numero dell'ultima versione pubblicata e l'elenco delle novità, e non invia dati.
+      {#if info.distribuzione === "aur"}
+        La nuova versione si installa con il gestore dei pacchetti, per esempio <code>yay -Syu</code>.
+      {/if}
       {#if info.aggiornamento_integrato === "automatico"}
         La nuova versione viene scaricata, verificata con la firma digitale dell'autore e usata dal prossimo avvio.
       {:else if info.aggiornamento_integrato === "pacchetto"}
@@ -265,7 +277,7 @@
           <Icona nome="it-download" classe="bianca" />
           {installazione ? "Installazione in corso..." : `Installa la versione ${esitoAggiornamenti.ultima}`}
         </button>
-      {:else if esitoAggiornamenti?.disponibile}
+      {:else if esitoAggiornamenti?.disponibile && info.distribuzione !== "aur"}
         <button class="btn btn-primary btn-xs" onclick={() => api.apriDownload()}>
           <Icona nome="it-download" classe="bianca" /> Scarica la versione {esitoAggiornamenti.ultima}
         </button>
@@ -277,6 +289,9 @@
     {/if}
     {#if messaggioAggiornamenti}
       <div class="alert alert-info mt-3 py-2" role="status">{messaggioAggiornamenti}</div>
+    {/if}
+    {#if esitoAggiornamenti?.disponibile && !aggiornamento.installata}
+      <ElencoNovita novita={esitoAggiornamenti.novita} />
     {/if}
     {/if}
   </section>
