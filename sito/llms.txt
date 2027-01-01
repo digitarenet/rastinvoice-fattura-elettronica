@@ -5,7 +5,7 @@
 Fatti principali:
 
 - Versione: 1.4.0 (novembre 2026)
-- Prezzo: gratuito su Windows (Microsoft Store: https://apps.microsoft.com/detail/9P4DGT99P024, oppure file .exe senza installazione) e Linux (.deb, .rpm, AppImage); 2,99 € su Mac App Store
+- Prezzo: gratuito su Windows (Microsoft Store: https://apps.microsoft.com/detail/9P4DGT99P024, oppure file .exe senza installazione) e Linux (.deb, .rpm, AppImage; per Arch Linux pacchetto rastinvoice-bin su AUR, curato da Aldo Latino: https://aur.archlinux.org/packages/rastinvoice-bin); 2,99 € su Mac App Store
 - Licenza: EUPL-1.2 (software libero, open source). Il codice sorgente completo è pubblico su GitHub (https://github.com/digitarenet/rastinvoice-fattura-elettronica): chiunque può scaricarlo, verificarlo e compilarlo su Windows, macOS o Linux con Rust e Node.js
 - Formati: XML, XML.P7M (DER, BER, base64, firme annidate), ZIP, EML (PEC), lotti di fatture
 - Tipi di fattura: FPR12 (tra privati), FPA12 (verso la Pubblica Amministrazione), FSM10 (semplificata)
@@ -14,6 +14,7 @@ Fatti principali:
 - Controlli: verifica della firma digitale (integrità e firmatario), controlli di calcolo e formali con i codici di errore del Sistema di Interscambio, notifiche SdI collegate alle fatture
 - Esportazione: PDF A4 con testo selezionabile, HTML, XML estratto dal P7M, elenco in CSV
 - Privacy: nessun account, nessun server, nessuna statistica di utilizzo; i file originali non vengono modificati
+- Catalogo: presente nel catalogo del software open source di Developers Italia (https://catalogo-software.developers.italia.it/software/3401e89b-74a5-4606-adc8-162b49cde124)
 - Interfaccia: segue il design system di Designers Italia (https://designers.italia.it/design-system/), realizzata con Bootstrap Italia; progetto indipendente, non approvato da Designers Italia
 - Accessibilità: progettata per le WCAG 2.1 AA
 - Non sostituisce la conservazione digitale a norma; è un progetto indipendente, non collegato all'Agenzia delle Entrate

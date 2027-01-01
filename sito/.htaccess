@@ -18,6 +18,8 @@ AddType text/plain .txt
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # Credenziali della pagina riservata statistiche.php anche con PHP-FPM
+  RewriteRule ^statistiche\.php$ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
   # HTTPS e dominio unico www.rastinvoice.it
   RewriteCond %{HTTPS} off [OR]
   RewriteCond %{HTTP_HOST} !^www\. [NC]

@@ -50,7 +50,7 @@
     "description": "Visualizzatore gratuito e open source di fatture elettroniche italiane FatturaPA: file XML, P7M firmati, archivi ZIP ed email PEC, con archivio, ricerca, rubrica e statistiche.",
     "applicationCategory": "BusinessApplication",
     "applicationSubCategory": "Visualizzatore di fatture elettroniche",
-    "operatingSystem": "Windows 10, Windows 11, macOS, Linux",
+    "operatingSystem": "Windows 10, Windows 11, macOS, Linux, Arch Linux (AUR)",
     "inLanguage": "it",
     "softwareVersion": "1.4.0",
     "downloadUrl": "https://www.rastinvoice.it/#scarica",
@@ -75,7 +75,7 @@
     "image": "https://www.rastinvoice.it/img/logo-512.png",
     "screenshot": "https://www.rastinvoice.it/img/documenti.webp",
     "author": { "@id": "https://www.rastinvoice.it/#editore" },
-    "sameAs": ["https://github.com/digitarenet/rastinvoice-fattura-elettronica"],
+    "sameAs": ["https://github.com/digitarenet/rastinvoice-fattura-elettronica", "https://catalogo-software.developers.italia.it/software/3401e89b-74a5-4606-adc8-162b49cde124"],
     "codeRepository": "https://github.com/digitarenet/rastinvoice-fattura-elettronica",
     "offers": [
       { "@type": "Offer", "price": "0", "priceCurrency": "EUR", "description": "Windows e Linux" },
@@ -158,6 +158,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Perché segue il design system di Designers Italia, pensato per servizi digitali chiari e accessibili a tutti, ed è realizzata con Bootstrap Italia. RastInvoice resta un progetto indipendente, non collegato ad amministrazioni pubbliche."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "RastInvoice funziona su Arch Linux?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sì. Oltre ai pacchetti .deb, .rpm e AppImage c'è il pacchetto rastinvoice-bin su AUR, l'archivio dei pacchetti della comunità di Arch Linux, curato da Aldo Latino. Si installa per esempio con yay -S rastinvoice-bin."
       }
     },
     {
@@ -300,6 +308,11 @@
               <a href="https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12">EUPL-1.2</a>.
               Il codice sorgente completo è ospitato su GitHub: chiunque può scaricarlo, leggerlo, compilarlo sul
               proprio computer, modificarlo e ridistribuirlo.</p>
+            <p class="catalogo">
+              <svg aria-hidden="true"><use href="img/sprites.svg#it-pa"></use></svg>
+              <span>RastInvoice è nel <a data-conta="catalogo" href="https://catalogo-software.developers.italia.it/software/3401e89b-74a5-4606-adc8-162b49cde124">catalogo del software
+                open source di Developers Italia</a>, dove le amministrazioni pubbliche trovano il software libero da
+                riutilizzare.</span></p>
             <ul class="vantaggi-os">
               <li>
                 <svg aria-hidden="true"><use href="img/sprites.svg#it-search"></use></svg>
@@ -335,7 +348,7 @@ cd rastinvoice-fattura-elettronica
 cargo build --release -p rustinvoice-desktop</code></pre>
             </div>
             <div class="d-flex flex-wrap gap-3 mt-4">
-              <a class="btn btn-bianco btn-lg" id="pulsante-github" href="https://github.com/digitarenet/rastinvoice-fattura-elettronica">
+              <a class="btn btn-bianco btn-lg" id="pulsante-github" data-conta="github" href="https://github.com/digitarenet/rastinvoice-fattura-elettronica">
                 <svg aria-hidden="true"><use href="img/sprites.svg#it-github"></use></svg>
                 Codice sorgente su GitHub</a>
               <a class="btn btn-outline-light btn-lg" href="https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12">
@@ -525,10 +538,10 @@ cargo build --release -p rustinvoice-desktop</code></pre>
                 digitale e senza avvisi. In alternativa c'è un solo file senza installazione, non firmato:
                 <a href="#avviso-windows">come aprirlo</a>.</p>
               <div class="azioni">
-                <a class="btn btn-primary" data-store="microsoft" href="https://apps.microsoft.com/detail/9P4DGT99P024?hl=it-IT&amp;gl=IT">
+                <a class="btn btn-primary" data-store="microsoft" data-conta="windows-store" href="https://apps.microsoft.com/detail/9P4DGT99P024?hl=it-IT&amp;gl=IT">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.1l7.4-1v7.2H3zm0 13.8l7.4 1v-7.1H3zm8.3 1.1L21 21.4v-8.6h-9.7zm0-15.9v7.3H21V2.6z"/></svg>
                   Scarica dal Microsoft Store</a>
-                <a class="btn btn-outline-primary" href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-windows-x64.exe">
+                <a class="btn btn-outline-primary" data-conta="windows-exe" href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-windows-x64.exe">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.1l7.4-1v7.2H3zm0 13.8l7.4 1v-7.1H3zm8.3 1.1L21 21.4v-8.6h-9.7zm0-15.9v7.3H21V2.6z"/></svg>
                   Scarica il file .exe</a>
               </div>
@@ -560,10 +573,12 @@ cargo build --release -p rustinvoice-desktop</code></pre>
               <p>Per distribuzioni recenti a 64 bit con WebKitGTK 4.1, come Ubuntu 22.04, Debian 12 e Fedora 38.</p>
               <div class="azioni">
                 <div class="d-flex gap-2">
-                  <a class="btn btn-outline-primary flex-fill" href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-amd64.deb">.deb</a>
-                  <a class="btn btn-outline-primary flex-fill" href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-x86_64.rpm">.rpm</a>
-                  <a class="btn btn-outline-primary flex-fill" href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-x86_64.AppImage">AppImage</a>
+                  <a class="btn btn-outline-primary flex-fill" data-conta="linux-deb" href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-amd64.deb">.deb</a>
+                  <a class="btn btn-outline-primary flex-fill" data-conta="linux-rpm" href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-x86_64.rpm">.rpm</a>
+                  <a class="btn btn-outline-primary flex-fill" data-conta="linux-appimage" href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-x86_64.AppImage">AppImage</a>
                 </div>
+                <p class="mb-0 mt-2">Su Arch Linux: pacchetto <a data-conta="linux-aur" href="https://aur.archlinux.org/packages/rastinvoice-bin">rastinvoice-bin su AUR</a>,
+                  curato da Aldo Latino.</p>
               </div>
             </div>
           </div>
@@ -575,7 +590,9 @@ cargo build --release -p rustinvoice-desktop</code></pre>
           Al primo avvio RastInvoice chiede dove salvare i dati: nel profilo utente oppure accanto al file, per
           esempio su una chiavetta USB. Serve WebView2, già presente in Windows 11 e in Windows 10 aggiornato.</p>
         <p class="nota">Il pacchetto <code>.deb</code> è per Debian, Ubuntu e Linux Mint; il pacchetto <code>.rpm</code> per
-          Fedora, openSUSE e RHEL; AppImage funziona su quasi tutte le distribuzioni senza installazione. Le versioni
+          Fedora, openSUSE e RHEL; AppImage funziona su quasi tutte le distribuzioni senza installazione. Per Arch Linux e derivate (Manjaro,
+          EndeavourOS) c'è il pacchetto <code>rastinvoice-bin</code> su AUR, preparato e aggiornato da Aldo Latino
+          (per esempio <code>yay -S rastinvoice-bin</code>). Le versioni
           per Linux si aggiornano dall'applicazione. Tutte le versioni, le note di rilascio e il codice sorgente sono su
           <a href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases">GitHub</a>.</p>
       </div>
@@ -603,7 +620,7 @@ cargo build --release -p rustinvoice-desktop</code></pre>
               <tbody>
                 <tr><th scope="row">Tipo di programma</th><td>Visualizzatore e archivio di fatture elettroniche</td></tr>
                 <tr><th scope="row">Versione</th><td>1.4.0 (novembre 2026)</td></tr>
-                <tr><th scope="row">Sistemi</th><td>Windows 10 e 11, macOS 10.13 o successivo, Linux a 64 bit</td></tr>
+                <tr><th scope="row">Sistemi</th><td>Windows 10 e 11, macOS 10.13 o successivo, Linux a 64 bit (anche AUR per Arch Linux)</td></tr>
                 <tr><th scope="row">Prezzo</th><td>Gratuito su Windows e Linux, 2,99 € su Mac App Store</td></tr>
                 <tr><th scope="row">Formati</th><td>XML, XML.P7M (DER, BER, base64), ZIP, EML (PEC), lotti</td></tr>
                 <tr><th scope="row">Tipi di fattura</th><td>FPR12 tra privati, FPA12 verso la PA, FSM10 semplificata</td></tr>
@@ -611,6 +628,7 @@ cargo build --release -p rustinvoice-desktop</code></pre>
                 <tr><th scope="row">Esportazione</th><td>PDF A4, HTML, XML, CSV</td></tr>
                 <tr><th scope="row">Connessione a Internet</th><td>Non necessaria</td></tr>
                 <tr><th scope="row">Licenza</th><td>EUPL-1.2, <a href="https://github.com/digitarenet/rastinvoice-fattura-elettronica">codice sorgente su GitHub</a></td></tr>
+                <tr><th scope="row">Catalogo</th><td><a href="https://catalogo-software.developers.italia.it/software/3401e89b-74a5-4606-adc8-162b49cde124">Software open source di Developers Italia</a></td></tr>
                 <tr><th scope="row">Lingua</th><td>Italiano</td></tr>
               </tbody>
             </table>
@@ -675,6 +693,12 @@ cargo build --release -p rustinvoice-desktop</code></pre>
                   <a href="#designers-italia">Maggiori dettagli</a>.</p>
               </details>
               <details>
+                <summary>RastInvoice funziona su Arch Linux?</summary>
+                <p>Sì. Oltre ai pacchetti <code>.deb</code>, <code>.rpm</code> e AppImage c'è il pacchetto
+                  <a href="https://aur.archlinux.org/packages/rastinvoice-bin">rastinvoice-bin</a> su AUR, l'archivio dei pacchetti della comunità di Arch Linux,
+                  curato da Aldo Latino. Si installa per esempio con <code>yay -S rastinvoice-bin</code>.</p>
+              </details>
+              <details>
                 <summary>RastInvoice conserva le fatture a norma?</summary>
                 <p>No. RastInvoice è un visualizzatore: legge e archivia le fatture sul tuo computer, ma non sostituisce la
                   conservazione digitale a norma, che resta a carico del servizio del tuo intermediario o dell'Agenzia
@@ -701,7 +725,7 @@ cargo build --release -p rustinvoice-desktop</code></pre>
               <h2 class="h4">Sostieni il progetto</h2>
               <p>RastInvoice è gratuito. Se ti è utile puoi sostenerne lo sviluppo con una donazione: se vuoi, ti citiamo
                 tra i sostenitori nei Credits del programma.</p>
-              <a class="btn btn-bianco" href="https://www.paypal.biz/digitarenet">Fai una donazione con PayPal</a>
+              <a class="btn btn-bianco" data-conta="paypal" href="https://www.paypal.biz/digitarenet">Fai una donazione con PayPal</a>
             </div>
           </div>
           <div class="col-lg-7">
@@ -760,10 +784,11 @@ cargo build --release -p rustinvoice-desktop</code></pre>
         <div class="col-6 col-md-3">
           <h2>Scarica</h2>
           <ul>
-            <li><a href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-windows-x64.exe">Windows (.exe)</a></li>
-            <li>Linux: <a href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-amd64.deb">.deb</a>, <a href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-x86_64.rpm">.rpm</a>,
-              <a href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-x86_64.AppImage">AppImage</a></li>
-            <li><a data-store="microsoft" href="https://apps.microsoft.com/detail/9P4DGT99P024?hl=it-IT&amp;gl=IT">Microsoft Store</a></li>
+            <li><a data-conta="windows-exe" href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-windows-x64.exe">Windows (.exe)</a></li>
+            <li>Linux: <a data-conta="linux-deb" href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-amd64.deb">.deb</a>, <a data-conta="linux-rpm" href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-x86_64.rpm">.rpm</a>,
+              <a data-conta="linux-appimage" href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-x86_64.AppImage">AppImage</a>,
+              <a data-conta="linux-aur" href="https://aur.archlinux.org/packages/rastinvoice-bin">AUR</a></li>
+            <li><a data-store="microsoft" data-conta="windows-store" href="https://apps.microsoft.com/detail/9P4DGT99P024?hl=it-IT&amp;gl=IT">Microsoft Store</a></li>
             <li>Mac App Store (prossimamente)</li>
           </ul>
         </div>
@@ -772,6 +797,7 @@ cargo build --release -p rustinvoice-desktop</code></pre>
           <ul>
             <li><a href="#open-source">Open source</a></li>
             <li><a href="#designers-italia">Designers Italia</a></li>
+            <li><a data-conta="catalogo" href="https://catalogo-software.developers.italia.it/software/3401e89b-74a5-4606-adc8-162b49cde124">Catalogo Developers Italia</a></li>
             <li><a href="https://github.com/digitarenet/rastinvoice-fattura-elettronica">Codice sorgente su GitHub</a></li>
             <li><a href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/blob/main/docs/CHANGELOG.md">Novità delle versioni</a></li>
             <li><a href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/blob/main/docs/ACCESSIBILITA.md">Accessibilità</a></li>
@@ -781,7 +807,7 @@ cargo build --release -p rustinvoice-desktop</code></pre>
         </div>
       </div>
       <div class="fondo">
-        <p class="mb-1">© 2026 Andrea Re - <a href="https://www.digitare.net">digitare.net</a> - info@digitare.net.
+        <p class="mb-1">© 2026-2027 Andrea Re - <a href="https://www.digitare.net">digitare.net</a> - info@digitare.net.
           RastInvoice è software libero con licenza <a href="https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12">EUPL-1.2</a>.</p>
         <p class="mb-0">Interfaccia secondo il <a href="https://designers.italia.it/design-system/">design system di Designers Italia</a>,
           realizzata con <a href="https://italia.github.io/bootstrap-italia/">Bootstrap Italia</a> (BSD-3-Clause)

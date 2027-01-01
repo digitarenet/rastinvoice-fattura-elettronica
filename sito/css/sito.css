@@ -212,6 +212,10 @@ a:focus-visible, button:focus-visible, .btn:focus-visible, summary:focus-visible
 .aperta a:not(.btn) { color: #fff; }
 .aperta .sopratitolo { text-transform: uppercase; letter-spacing: .08em; font-weight: 600; font-size: .9rem;
   color: #7fe0b8; margin-bottom: .5rem; }
+.catalogo { display: flex; gap: .75rem; align-items: flex-start; margin: 1.25rem 0 0; padding: .9rem 1rem;
+  border: 1px solid rgba(255, 255, 255, .25); border-radius: .6rem; background: rgba(255, 255, 255, .06); color: #e6f0fa; }
+.catalogo svg { flex: none; width: 1.75rem; height: 1.75rem; fill: #7fe0b8; }
+.catalogo a { font-weight: 600; }
 .vantaggi-os { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; gap: 1.25rem; }
 .vantaggi-os li { display: flex; gap: 1rem; align-items: flex-start; }
 .vantaggi-os svg { flex: none; width: 2.75rem; height: 2.75rem; padding: .55rem; border-radius: .6rem;

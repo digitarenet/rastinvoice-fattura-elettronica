@@ -1,0 +1,23 @@
+/*
+ * Copyright (c) 2026 Andrea Re - info@digitare.net
+ * Autore: Andrea Re @ 2026 - info@digitare.net
+ *
+ * Stili della pagina riservata statistiche.php (file separato: la CSP non ammette stili incorporati).
+ */
+body { font-family: "Titillium Web", Geneva, Tahoma, sans-serif; color: #1a1a1a; margin: 0; background: #f2f7fc; }
+main { max-width: 56rem; margin: 0 auto; padding: 2rem 1rem 3rem; }
+h1 { color: #17324d; margin-top: 0; }
+h2 { color: #17324d; margin-top: 2rem; font-size: 1.3rem; }
+form { display: flex; gap: .5rem; align-items: center; }
+select, button { font: inherit; padding: .3rem .6rem; }
+button { background: #0066cc; color: #fff; border: 0; border-radius: .25rem; cursor: pointer; }
+.riquadri { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; margin: 1.5rem 0 0; }
+.riquadri li { background: #fff; border: 1px solid #d9e4ef; border-radius: .5rem; padding: 1rem 1.25rem; flex: 1 1 12rem; }
+.valore { display: block; font-size: 2rem; font-weight: 700; color: #0066cc; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid #d9e4ef; }
+.n { text-align: right; font-variant-numeric: tabular-nums; }
+.giorni td:last-child { width: 50%; }
+meter { width: 100%; }
+.nota { color: #404040; margin-top: 2rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

@@ -31,4 +31,10 @@ return [
     // 'invii_senza_gettone' => 10,   // al giorno, dai browser senza JavaScript
     // 'link_massimi' => 3,           // oltre, il messaggio è scartato come spam
     // 'segreto' => '',               // vuoto: chiave generata in privato/rastinvoice-segreto
+
+    // Pagina riservata statistiche.php (visite e click contati da conta.php)
+    // 'statistiche_utente' => 'andrea',
+    // 'statistiche_password' => '',  // impronta, non la password: si crea con
+    //                                // php -r 'echo password_hash("la-password", PASSWORD_DEFAULT), "\n";'
+    //                                // vuota: la pagina resta chiusa
 ];

@@ -2,8 +2,8 @@
  * Copyright (c) 2026 Andrea Re - info@digitare.net
  * Autore: Andrea Re @ 2026 - info@digitare.net
  *
- * Comportamenti del sito: menu su schermi piccoli, galleria a schede, campagna nei link degli store,
- * invio del modulo contatti.
+ * Comportamenti del sito: menu su schermi piccoli, contatore anonimo di visite e click, galleria a
+ * schede, campagna nei link degli store, invio del modulo contatti.
  * Il sito resta utilizzabile anche senza JavaScript.
  */
 (function () {
@@ -31,6 +31,23 @@
       }
     });
   }
+
+  // Contatore anonimo (conta.php): pagina vista, dominio di provenienza e click sui pulsanti con
+  // attributo data-conta. Nessun cookie e nulla salvato sul dispositivo; il server tiene solo totali.
+  function conta(tipo, voce, provenienza) {
+    if (!navigator.sendBeacon || location.protocol === "file:") return;
+    var dati = new URLSearchParams();
+    dati.set("t", tipo);
+    dati.set("v", voce);
+    if (provenienza) dati.set("p", provenienza);
+    try { navigator.sendBeacon("/conta.php", dati); } catch (e) { /* il contatore non è essenziale */ }
+  }
+  var percorso = location.pathname.replace(/\/index\.html$/, "/");
+  conta("pagina", percorso, document.referrer);
+  document.addEventListener("click", function (e) {
+    var link = e.target.closest && e.target.closest("[data-conta]");
+    if (link) conta("click", link.getAttribute("data-conta"));
+  });
 
   // Campagna nei link degli store: se la pagina è aperta con ?cid=<campagna> (per esempio da un annuncio
   // o da una guida), il codice passa ai pulsanti del Microsoft Store, così Partner Center conta le

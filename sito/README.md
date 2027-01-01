@@ -17,18 +17,20 @@ contatti usa un piccolo script PHP.
 | `privacy.html` | informativa sulla privacy del sito e del modulo contatti |
 | `grazie.html` | conferma dopo l'invio del modulo quando JavaScript è disattivato |
 | `contatti.php` | invio del modulo per email, con `mail()` di PHP o SMTP autenticato |
+| `conta.php` | contatore anonimo di pagine viste, visite, provenienza e click sui pulsanti, senza cookie |
+| `statistiche.php`, `statistiche.css` | pagina riservata, con password, che mostra i totali del contatore e i download delle release di GitHub |
 | `config-esempio.php` | modello della configurazione SMTP, da copiare come `rastinvoice-config.php` fuori dalla radice del sito |
 | `prepara.sh`, `prepara.ps1` | (bash o PowerShell, stesso risultato) preparano in `target/sito/` le cartelle `public_html/` e `privato/` da caricare sul server |
 | `.htaccess` | per Apache: HTTPS e dominio unico www, compressione, cache, intestazioni di sicurezza, pagina 404, blocco dei file di configurazione |
 | `css/bootstrap-italia.min.css` | [Bootstrap Italia](https://italia.github.io/bootstrap-italia/) 2.18.0 (BSD-3-Clause), ridotto alle sole regole usate (24 KB invece di 600 KB) |
 | `css/sito.css` | stili propri del sito; `prepara.sh` incorpora entrambi i fogli in ogni pagina e ne mette l'impronta SHA-256 nella Content-Security-Policy |
-| `js/sito.js` | menu su schermi piccoli, galleria, invio del modulo |
+| `js/sito.js` | menu su schermi piccoli, contatore, galleria, invio del modulo |
 | `fonts/` | Titillium Web (SIL Open Font License), ospitato localmente |
 | `img/` | logo, icone, schermate in WebP, anteprima per i social, icone di Bootstrap Italia (`sprites.svg`) |
 | `robots.txt`, `sitemap.xml` | indicazioni per i motori di ricerca |
 
-Il sito non usa cookie né statistiche e non carica nulla da altri server, quindi non serve il banner dei
-cookie.
+Il sito non usa cookie, non salva nulla sul dispositivo e non carica nulla da altri server, quindi non serve il
+banner dei cookie. Le statistiche di visita sono anonime e tenute sul server del sito (vedi sotto).
 
 ## Pubblicazione
 
@@ -88,6 +90,28 @@ Turnstile, aggiornando l'informativa sulla privacy.
 
 Se l'hosting non ha PHP, il modulo può puntare a un servizio esterno (per esempio Formspree): basta cambiare
 l'attributo `action` del modulo in `index.html` e aggiornare l'informativa sulla privacy.
+
+### Statistiche di visita
+
+Niente Google Analytics: `js/sito.js` invia a `conta.php`, con `navigator.sendBeacon`, la pagina vista (con il
+solo dominio di provenienza) e il nome dei pulsanti con attributo `data-conta` cliccati. `conta.php` aggiorna
+un file JSON al mese (`privato/statistiche-AAAA-MM.json`) con soli totali: pagine viste per pagina e per giorno,
+visite (arrivi da altri siti o diretti), provenienze e click. Non salva IP, browser né identificativi e non usa
+cookie né archivi del browser, quindi non serve il consenso; i programmi automatici noti non vengono contati.
+Le pagine viste includono i ricaricamenti e non si contano i visitatori unici, che richiederebbero un
+identificativo.
+
+Per leggere i totali:
+
+1. creare l'impronta della password con `php -r 'echo password_hash("la-password", PASSWORD_DEFAULT), "\n";'`;
+2. metterla in `rastinvoice-config.php` nella voce `statistiche_password` (utente predefinito `andrea`, voce
+   `statistiche_utente`) e caricare il file in `privato/`;
+3. aprire `https://www.rastinvoice.it/statistiche.php`.
+
+La pagina mostra anche i download di ogni file delle release di GitHub (contatore pubblico di GitHub, letto
+al massimo una volta all'ora). Le installazioni dal Microsoft Store sono in Partner Center. Per aggiungere un
+pulsante al conteggio basta l'attributo `data-conta="nome"` (lettere minuscole, cifre e trattini); il nome
+leggibile si aggiunge a `$nomiClick` in `statistiche.php`.
 
 Prova in locale:
 

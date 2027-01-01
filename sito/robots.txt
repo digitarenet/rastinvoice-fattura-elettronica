@@ -3,6 +3,8 @@ User-agent: *
 Allow: /
 Disallow: /grazie.html
 Disallow: /contatti.php
+Disallow: /conta.php
+Disallow: /statistiche.php
 
 # Crawler dei motori di risposta AI (indicati esplicitamente)
 User-agent: GPTBot
@@ -18,5 +20,7 @@ User-agent: Bingbot
 Allow: /
 Disallow: /grazie.html
 Disallow: /contatti.php
+Disallow: /conta.php
+Disallow: /statistiche.php
 
 Sitemap: https://www.rastinvoice.it/sitemap.xml
