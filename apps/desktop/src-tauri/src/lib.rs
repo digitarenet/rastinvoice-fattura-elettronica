@@ -8,6 +8,7 @@ mod anteprima;
 mod archivio;
 mod foglio_stile;
 mod impostazioni;
+mod pdf_foglio;
 mod segnalibri;
 
 use impostazioni::Impostazioni;
@@ -72,10 +73,11 @@ fn distribuzione() -> &'static str {
     // e girano nella sandbox, che imposta APP_SANDBOX_CONTAINER_ID (vale anche
     // per la copia di prova in sandbox, ancora senza ricevuta).
     if cfg!(target_os = "macos")
-        && (std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some() || exe
-            .parent()
-            .and_then(|p| p.parent())
-            .is_some_and(|c| c.join("_MASReceipt").exists()))
+        && (std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some()
+            || exe
+                .parent()
+                .and_then(|p| p.parent())
+                .is_some_and(|c| c.join("_MASReceipt").exists()))
     {
         return "mac-app-store";
     }
@@ -236,12 +238,19 @@ async fn dettaglio(file: String, corpo: usize) -> Result<Dettaglio, String> {
 /// al momento. Così visualizzatore, salvataggio e apertura esterna degli
 /// allegati funzionano anche per il PDF senza comandi a parte.
 const INDICE_PDF_FATTURA: usize = 999_999;
+/// Come sopra, per il PDF con il foglio di stile AssoSoftware, creato prima
+/// con `prepara_pdf_foglio`.
+const INDICE_PDF_FOGLIO: usize = 999_998;
 
 fn allegato(file: &str, corpo: usize, indice: usize) -> Result<(String, Vec<u8>), String> {
     let doc = apri_file(file).map_err(|e| e.to_string())?;
     let f = doc.fattura().ok_or("il file non contiene una fattura")?;
     if indice == INDICE_PDF_FATTURA {
         return pdf_fattura(file, f, corpo);
+    }
+    if indice == INDICE_PDF_FOGLIO {
+        let dati = pdf_foglio::ultimo(file, corpo).ok_or("PDF non ancora creato")?;
+        return Ok((nome_pdf(file, f, corpo), dati));
     }
     let a = f
         .corpi
@@ -275,6 +284,11 @@ fn pdf_fattura(
         singolo.corpi = vec![singolo.corpi[corpo].clone()];
     }
     let dati = rustinvoice_render::pdf::pdf_moderna(&singolo)?;
+    Ok((nome_pdf(file, f, corpo), dati))
+}
+
+/// Nome proposto per il PDF: quello del file senza estensioni.
+fn nome_pdf(file: &str, f: &rustinvoice_core::modello::FatturaElettronica, corpo: usize) -> String {
     let mut base = Path::new(file.rsplit("!/").next().unwrap_or(file))
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
@@ -287,7 +301,19 @@ fn pdf_fattura(
     if f.corpi.len() > 1 {
         base = format!("{base}_{}", corpo + 1);
     }
-    Ok((format!("{}.pdf", base.replace(['/', '\\', ':'], "_")), dati))
+    format!("{}.pdf", base.replace(['/', '\\', ':'], "_"))
+}
+
+/// Crea il PDF della pagina mostrata con il foglio di stile AssoSoftware, poi
+/// letto dal visualizzatore con l'indice `INDICE_PDF_FOGLIO`.
+#[tauri::command]
+async fn prepara_pdf_foglio(
+    app: tauri::AppHandle,
+    file: String,
+    corpo: usize,
+    html: String,
+) -> Result<(), String> {
+    pdf_foglio::prepara(app, file, corpo, html).await
 }
 
 /// Anteprima di un allegato (o di un file dentro un allegato zip, indicato
@@ -677,6 +703,10 @@ async fn trasforma_standard(stato: tauri::State<'_, Stato>, xml: String) -> Resu
 /// anteprime generate al suo interno: qualsiasi altra pagina (per esempio un
 /// collegamento contenuto in una fattura) viene bloccata.
 fn navigazione_consentita(url: &tauri::Url) -> bool {
+    // Pagine da stampare in PDF, nella finestra nascosta (vedi `pdf_foglio`).
+    if pdf_foglio::indirizzo_interno(url) {
+        return true;
+    }
     match url.scheme() {
         "tauri" | "about" | "data" | "blob" => true,
         "http" | "https" => {
@@ -742,7 +772,10 @@ fn menu_macos(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
         app,
         "Vista",
         true,
-        &[&Voce::fullscreen(app, Some("Entra/esci da schermo intero"))?],
+        &[&Voce::fullscreen(
+            app,
+            Some("Entra/esci da schermo intero"),
+        )?],
     )?;
     let finestra = Submenu::with_items(
         app,
@@ -755,7 +788,10 @@ fn menu_macos(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
             &Voce::close_window(app, Some("Chiudi"))?,
         ],
     )?;
-    Menu::with_items(app, &[&applicazione, &archivio, &modifica, &vista, &finestra])
+    Menu::with_items(
+        app,
+        &[&applicazione, &archivio, &modifica, &vista, &finestra],
+    )
 }
 
 /// Avvia l'applicazione.
@@ -767,6 +803,9 @@ pub fn avvia() {
     #[cfg(target_os = "linux")]
     let costruttore = costruttore.plugin(tauri_plugin_updater::Builder::new().build());
     costruttore
+        .register_uri_scheme_protocol(pdf_foglio::PROTOCOLLO, |_, richiesta| {
+            pdf_foglio::protocollo(richiesta)
+        })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(
@@ -817,6 +856,7 @@ pub fn avvia() {
             salva_testo,
             anteprima_allegato,
             byte_allegato,
+            prepara_pdf_foglio,
             cambia_cartella_dati,
             controlla_aggiornamenti,
             installa_aggiornamento,

@@ -190,6 +190,8 @@ export const api = {
     invoke<AnteprimaAllegato>("anteprima_allegato", { file, corpo, indice, interno }),
   byteAllegato: (file: string, corpo: number, indice: number, interno: string[]) =>
     invoke<ArrayBuffer>("byte_allegato", { file, corpo, indice, interno }),
+  preparaPdfFoglio: (file: string, corpo: number, html: string) =>
+    invoke<void>("prepara_pdf_foglio", { file, corpo, html }),
   apriCartella: (percorso: string) => invoke<void>("apri_cartella", { percorso }),
   mostraNellaCartella: (file: string) => invoke<void>("mostra_nella_cartella", { file }),
   /** Cambia la cartella dati; se cambia davvero, l'applicazione si riavvia. */

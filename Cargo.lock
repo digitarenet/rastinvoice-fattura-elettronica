@@ -3790,6 +3790,7 @@ dependencies = [
  "calamine",
  "chrono",
  "encoding_rs",
+ "gtk",
  "objc2",
  "objc2-foundation",
  "rayon",
@@ -3806,6 +3807,9 @@ dependencies = [
  "tauri-plugin-updater",
  "ureq",
  "walkdir",
+ "webkit2gtk",
+ "webview2-com",
+ "windows",
  "zip",
 ]
 

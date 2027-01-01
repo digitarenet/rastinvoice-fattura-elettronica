@@ -193,6 +193,7 @@
     if (e.key === "+" || e.key === "=") cambiaZoom(1);
     else if (e.key === "-") cambiaZoom(-1);
     else if (e.key === "0") cambiaZoom(0);
+    else if (e.key.toLowerCase() === "p" && scheda !== "xml" && !document.querySelector('[aria-modal="true"]')) stampa();
     else return;
     e.preventDefault();
   }
@@ -244,13 +245,35 @@
     return voce.nome_file.replace(/\.(xml|p7m)$/gi, "").replace(/\.xml$/i, "");
   }
 
-  // PDF generato dal programma (vista Moderna) e mostrato nel visualizzatore
+  // PDF della fattura nello stile mostrato, aperto nel visualizzatore
   // integrato, da cui si salva o si apre con il programma predefinito.
-  // L'indice speciale indica al visualizzatore il PDF della fattura.
+  // Moderna: generato dal programma. AssoSoftware: la pagina del foglio di
+  // stile stampata su file dal motore web del sistema; dove non si può
+  // (macOS) si apre la finestra di stampa, che ha già il pulsante PDF.
+  // Gli indici speciali indicano al visualizzatore quale PDF mostrare.
   const INDICE_PDF_FATTURA = 999_999;
-  function salvaPdf() {
-    allegatoAperto = INDICE_PDF_FATTURA;
+  const INDICE_PDF_FOGLIO = 999_998;
+  let creazionePdf = $state(false);
+  async function salvaPdf() {
+    if (scheda !== "standard") {
+      allegatoAperto = INDICE_PDF_FATTURA;
+      return;
+    }
+    if (!htmlStandard || creazionePdf) return;
+    const v = voce;
+    creazionePdf = true;
+    try {
+      await api.preparaPdfFoglio(v.file, v.corpo, htmlStandard);
+      if (voce === v) allegatoAperto = INDICE_PDF_FOGLIO;
+    } catch (e) {
+      if (String(e) === "pdf-foglio-non-supportato") stampa();
+      else onErrore(`Impossibile creare il PDF: ${e}`);
+    } finally {
+      creazionePdf = false;
+    }
   }
+
+  const nomeStile = $derived(scheda === "standard" ? "AssoSoftware" : "Moderna");
 
   async function salvaHtml() {
     const html = scheda === "standard" ? htmlStandard : dettaglio?.html;
@@ -322,11 +345,13 @@
         <Icona nome="it-mail" />
       </button>
       {#if scheda !== "xml"}
-        <button class="btn btn-xs btn-link" title="Stampa (Ctrl+P)" aria-label="Stampa" onclick={stampa}>
-          <Icona nome="it-print" />
+        <button class="btn btn-xs btn-link con-testo" title="Stampa la fattura con lo stile {nomeStile} (Ctrl+P)" aria-label="Stampa con lo stile {nomeStile}"
+          disabled={scheda === "standard" && !htmlStandard} onclick={stampa}>
+          <Icona nome="it-print" /><span>Stampa</span>
         </button>
-        <button class="btn btn-xs btn-link" title="Crea il PDF della fattura" aria-label="Crea il PDF della fattura" onclick={salvaPdf}>
-          <Icona nome="it-file-pdf" />
+        <button class="btn btn-xs btn-link con-testo" title="Crea il PDF della fattura con lo stile {nomeStile}" aria-label="Crea il PDF con lo stile {nomeStile}"
+          disabled={(scheda === "standard" && !htmlStandard) || creazionePdf} aria-busy={creazionePdf} onclick={salvaPdf}>
+          <Icona nome="it-file-pdf" /><span>{creazionePdf ? "Creazione…" : "PDF"}</span>
         </button>
         <button class="btn btn-xs btn-link" title="Salva come pagina HTML" aria-label="Salva come pagina HTML" onclick={salvaHtml}>
           <Icona nome="it-download" />
@@ -485,7 +510,7 @@
       file={voce.file}
       corpo={voce.corpo}
       indice={allegatoAperto}
-      nome={allegatoAperto === INDICE_PDF_FATTURA ? `${nomeBase()}.pdf` : (allegati[allegatoAperto]?.nome ?? `allegato ${allegatoAperto + 1}`)}
+      nome={allegatoAperto === INDICE_PDF_FATTURA || allegatoAperto === INDICE_PDF_FOGLIO ? `${nomeBase()}.pdf` : (allegati[allegatoAperto]?.nome ?? `allegato ${allegatoAperto + 1}`)}
       onChiudi={() => (allegatoAperto = null)}
       {onErrore}
     />
@@ -817,6 +842,13 @@
   }
   .azioni .btn {
     text-decoration: none;
+  }
+  /* Stampa e PDF: icona con etichetta, per distinguerli a colpo d'occhio. */
+  .azioni .con-testo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-weight: 600;
   }
   /* Pulsanti piccoli degli allegati: area attiva di almeno 24 px (WCAG 2.5.8). */
   .allegato :global(.btn) {
