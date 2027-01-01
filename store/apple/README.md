@@ -50,7 +50,7 @@ locale con la sandbox attiva: serve a provare l'app come girerà dallo Store. I 
 
 1. In Xcode > Settings > Accounts creare i certificati **Apple Distribution** e
    **Mac Installer Distribution**.
-2. In developer.apple.com creare l'identificativo dell'app (`net.digitare.rastinvoice`, lo stesso di Flathub) e un profilo di
+2. In developer.apple.com creare l'identificativo dell'app (`net.digitare.rastinvoice`) e un profilo di
    provisioning **Mac App Store**.
 3. Sul Mac eseguire `store/apple/build.sh`: compila l'app universale, la firma con il certificato di
    distribuzione e gli entitlements (`entitlements.plist`), crea il pacchetto con `productbuild` e lo lascia in

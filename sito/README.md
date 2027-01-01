@@ -142,7 +142,6 @@ toglie, vanno tolti anche il pulsante, la nota `#avviso-windows` e il link nel p
 | --- | --- | --- |
 | Microsoft Store | — | `https://apps.microsoft.com/detail/9P4DGT99P024?hl=it-IT&gl=IT` (ID prodotto `9P4DGT99P024`), già definitivo |
 | Mac App Store | `https://apps.apple.com/it/` | `https://apps.apple.com/it/app/rastinvoice/id<numero>` |
-| Flathub | `https://flathub.org/apps/net.digitare.rastinvoice` | già definitivo |
 | Windows (.exe) e pacchetti Linux | `releases/latest/download/<nome>` | già definitivo |
 
 **Installazioni per campagna.** Aprendo il sito con `?cid=<campagna>` (per esempio
@@ -151,7 +150,7 @@ toglie, vanno tolti anche il pulsante, la nota `#avviso-windows` e il link nel p
 Acquisizioni**. Per il Mac App Store servirà lo stesso meccanismo con i parametri `pt` e `ct`.
 
 Per i pulsanti degli store il sito usa icone e testi propri. Se si preferiscono i badge ufficiali
-(Microsoft, Apple, Flathub), vanno scaricati dalle pagine dei rispettivi programmi per sviluppatori e
+(Microsoft, Apple), vanno scaricati dalle pagine dei rispettivi programmi per sviluppatori e
 salvati in `img/`, senza collegarli dai server esterni, così il sito continua a non inviare dati ad altri.
 
 ## Aggiornamenti

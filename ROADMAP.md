@@ -13,7 +13,6 @@ Cose da fare. Quelle completate passano nel [registro delle modifiche](docs/CHAN
 - Verifica delle fatture firmate in formato XAdES
 - Prove con VoiceOver e accessibilità dichiarata conforme
 - Mac App Store
-- Flathub
 
 ## 2.0 (beta)
 

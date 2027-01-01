@@ -33,11 +33,6 @@ Apre fatture emesse e ricevute in tutti i formati in cui arrivano di solito: `.x
   &nbsp;
   <a href="https://apps.apple.com/it/"><img src="https://img.shields.io/badge/Mac%20App%20Store-Scarica-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Scarica dal Mac App Store"></a>
 </p>
-<!-- Badge Flathub da ripristinare quando l'app è accettata su Flathub:
-<p align="center">
-  <a href="https://flathub.org/apps/net.digitare.rastinvoice"><img src="https://flathub.org/api/badge?locale=it" alt="Scarica da Flathub" height="56"></a>
-</p>
--->
 <p align="center">
   <a href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-windows-x64.exe"><img src="https://img.shields.io/badge/Windows-.exe-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Eseguibile per Windows"></a>
   <a href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-amd64.deb"><img src="https://img.shields.io/badge/Debian%20e%20Ubuntu-.deb-A81D33?style=for-the-badge&logo=debian&logoColor=white" alt="Pacchetto .deb per Debian e Ubuntu"></a>

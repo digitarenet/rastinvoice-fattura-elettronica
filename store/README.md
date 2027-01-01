@@ -6,7 +6,6 @@
 | --- | --- | --- | --- | --- |
 | Microsoft Store | [`microsoft/`](microsoft/README.md) | MSIX | gratuito | iscrizione individuale, identità del pacchetto |
 | GitHub (Windows e Linux) | [`windows/`](windows/), [`linux/`](linux/README.md) | exe, deb, rpm, AppImage | gratuito | `build` e `pubblica` di ciascun sistema |
-| Flathub | [`linux/`](linux/README.md) | Flatpak | gratuito | prova su Linux, pull request a Flathub |
 | Mac App Store | [`apple/`](apple/README.md) | pkg | 99 USD/anno di iscrizione; app a 2,99 € | iscrizione, certificati, revisione Apple |
 
 Materiale comune:
@@ -22,11 +21,10 @@ Materiale comune:
 
 Distribuzione: Windows con il file `.exe` su GitHub (gratuito, senza firma: al primo avvio compare l'avviso di
 SmartScreen) e dal Microsoft Store (https://apps.microsoft.com/detail/9P4DGT99P024, nessun avviso); macOS solo dal Mac App Store (2,99 €);
-Linux da GitHub e Flathub. Il pulsante per le donazioni non compare nella
+Linux da GitHub e da AUR (pacchetto `rastinvoice-bin` curato da Aldo Latino). Il pulsante per le donazioni non compare nella
 versione per macOS, perché Apple non ammette donazioni esterne.
 
-Ordine consigliato: Microsoft Store e release Linux su GitHub, poi Flathub, infine Mac App
-Store.
+Ordine consigliato: Microsoft Store e release Linux su GitHub, poi Mac App Store.
 
 ## Compilare in locale
 
@@ -92,7 +90,7 @@ store/linux/pubblica.sh --pubblica   # carica e rende pubblica la release
   automatici; altrimenti crea pacchetti senza aggiornamenti.
 - `store/linux/build.sh --locale` compila direttamente sul PC, senza container (solo per prove).
 - Il Flatpak ha uno script a parte, con i suoi prerequisiti: `store/linux/flatpak.sh` (dettagli in
-  [`linux/`](linux/README.md)). Va su Flathub, non su GitHub.
+  [`linux/`](linux/README.md)). Flathub per ora è escluso.
 - I file da pubblicare vengono copiati in `target/rilascio` con nomi fissi, senza versione
   (`RastInvoice-linux-amd64.deb`, `RastInvoice-linux-x86_64.rpm`, `RastInvoice-linux-x86_64.AppImage`).
 - `pubblica.sh` richiede GitHub CLI con accesso (`sudo apt install gh`, poi `gh auth login`). Prende le note

@@ -2,14 +2,14 @@
 
 # Pubblicazione su Linux
 
-Tre canali, in ordine di utilità e semplicità. I testi della scheda sono in [`../testi.md`](../testi.md);
+Canali, in ordine di utilità e semplicità. I testi della scheda sono in [`../testi.md`](../testi.md);
 la scheda AppStream, usata da tutti gli store grafici, è [`net.digitare.rastinvoice.metainfo.xml`](net.digitare.rastinvoice.metainfo.xml).
 
 | Canale | Pacchetto | Costo | Chi lo usa |
 | --- | --- | --- | --- |
 | Pagina delle release GitHub | `.deb`, `.rpm`, `.AppImage` | gratuito | tutti, scaricando il file |
-| Flathub | Flatpak | gratuito | Fedora, Linux Mint, Pop!_OS, elementary, Steam Deck e quasi tutte le distribuzioni |
-| AUR (facoltativo) | PKGBUILD | gratuito | Arch e Manjaro |
+| Flathub | Flatpak | gratuito | escluso per ora |
+| AUR | [`rastinvoice-bin`](https://aur.archlinux.org/packages/rastinvoice-bin), curato da Aldo Latino | gratuito | Arch e Manjaro |
 
 ## 1. Pacchetti .deb, .rpm e AppImage
 
@@ -29,6 +29,8 @@ a ogni release; `build.sh` li copia con questi nomi in `target/rilascio`.
 Nessuna iscrizione richiesta. Basta pubblicare la release.
 
 ## 2. Flathub
+
+Escluso per ora: le istruzioni restano solo come riferimento per lo script `flatpak.sh`.
 
 È lo store predefinito della maggior parte delle distribuzioni, compresa la "Software" di Fedora e Mint.
 

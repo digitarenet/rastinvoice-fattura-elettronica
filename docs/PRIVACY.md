@@ -2,11 +2,11 @@
 
 # Informativa sulla privacy di RastInvoice
 
-Ultimo aggiornamento: 11 novembre 2026.
+Ultimo aggiornamento: 1 gennaio 2027.
 
 RastInvoice è un programma che funziona interamente sul computer dell'utente. Questa informativa spiega
 quali dati tratta e quando si collega a Internet. Vale per tutte le versioni del programma, comprese quelle
-distribuite tramite Microsoft Store, Flathub e Apple.
+distribuite tramite Microsoft Store e Apple.
 
 ## Titolare
 
