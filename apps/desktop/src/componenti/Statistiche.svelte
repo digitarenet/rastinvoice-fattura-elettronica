@@ -3,19 +3,22 @@
   Autore: Andrea Re @ 2026 - info@digitare.net
 
   Statistiche globali: vendite, acquisti e differenza, IVA a debito e a credito
-  (o soglia dei ricavi per il regime forfettario), ultimi 12 mesi,
-  andamento per mese o per anno e classifica di clienti e fornitori.
+  per periodo (o soglia dei ricavi per i regimi senza IVA), ritenute, bollo
+  per trimestre, riepilogo per aliquota e natura, ultimi 12 mesi, andamento
+  per mese o per anno e classifica di clienti e fornitori.
 -->
 <script lang="ts">
   import { untrack } from "svelte";
   import type { Voce } from "../lib/api";
   import {
     SOGLIA_FORFETTARIO,
-    SOGLIA_USCITA_IMMEDIATA,
+    SOGLIA_FORFETTARIO_REDDITI,
+    SOGLIA_TERZO_SETTORE,
     breve,
     calcola,
     euro,
     type PerControparte,
+    type PeriodoIva,
   } from "../lib/statistiche";
   import { data } from "../lib/formato";
   import Icona from "./Icona.svelte";
@@ -40,7 +43,31 @@
     }),
   );
   const s = $derived(calcola(voci, propri, anno));
-  const saldoIva = $derived(s.emesse.imposta - s.emesse.scissione - s.ricevute.imposta);
+  // Le integrazioni in inversione contabile stanno sia a debito sia a credito.
+  const debito = $derived(s.emesse.imposta + s.autofatture + s.inversione);
+  const credito = $derived(s.ricevute.imposta + s.inversione);
+  const saldoIva = $derived(debito - s.emesse.scissione - credito);
+  const soglia = $derived(s.regime === "forfettario" ? SOGLIA_FORFETTARIO : s.regime === "terzo-settore" ? SOGLIA_TERZO_SETTORE : 0);
+  const quota = $derived(soglia ? Math.round((s.ricavi / soglia) * 100) : 0);
+  const esclusi = $derived(s.esclusi.duplicati + s.esclusi.valuta + s.esclusi.comunicazioni);
+  const NOMI_REGIME: Record<string, string> = {
+    forfettario: "Regime forfettario",
+    "terzo-settore": "Forfettario del Terzo settore",
+    minimi: "Regime dei minimi",
+    franchigia: "Franchigia IVA transfrontaliera",
+  };
+  const CODICI_REGIME: Record<string, string> = { forfettario: "RF19", "terzo-settore": "RF21", minimi: "RF02", franchigia: "RF20" };
+
+  // IVA per mese o raggruppata per trimestre (solo con un anno scelto).
+  let trimestrale = $state(true);
+  const periodiIva = $derived.by((): PeriodoIva[] => {
+    if (anno === null || !trimestrale) return s.iva;
+    return [0, 1, 2, 3].map((t) => ({
+      etichetta: `${t + 1}° trimestre`,
+      debito: s.iva.slice(t * 3, t * 3 + 3).reduce((a, p) => a + p.debito, 0),
+      credito: s.iva.slice(t * 3, t * 3 + 3).reduce((a, p) => a + p.credito, 0),
+    }));
+  });
   // Nel forfettario l'IVA sugli acquisti non si detrae: è un costo come il resto della fattura.
   const differenza = $derived(s.emesse.imponibile - (s.forfettario ? s.ricevute.totale : s.ricevute.imponibile));
 
@@ -101,6 +128,16 @@
       </div>
     </div>
   {:else}
+    {#if esclusi > 0}
+      <p class="text-secondary-ri nota-esclusi">
+        Non conteggiati:
+        {[
+          s.esclusi.duplicati ? `${s.esclusi.duplicati} ${s.esclusi.duplicati === 1 ? "documento presente" : "documenti presenti"} più volte` : "",
+          s.esclusi.valuta ? `${s.esclusi.valuta} in valuta diversa dall'euro` : "",
+          s.esclusi.comunicazioni ? `${s.esclusi.comunicazioni} ${s.esclusi.comunicazioni === 1 ? "comunicazione" : "comunicazioni"} TD29` : "",
+        ].filter(Boolean).join(" · ")}.
+      </p>
+    {/if}
     <h2 class="h6 titolo-gruppo">Vendite e acquisti</h2>
     <div class="riquadri">
       <div class="riquadro">
@@ -136,57 +173,130 @@
     </div>
 
     {#if s.forfettario}
-      <h2 class="h6 titolo-gruppo">Regime forfettario</h2>
+      <h2 class="h6 titolo-gruppo">{NOMI_REGIME[s.regime]}</h2>
       <p class="text-secondary-ri nota-gruppo">
-        Riconosciuto dalle tue fatture emesse (regime fiscale RF19): le vendite sono senza IVA, quindi i riquadri
-        dell'IVA a debito e del saldo non sono mostrati.
+        Riconosciuto dalle tue fatture emesse (regime fiscale {CODICI_REGIME[s.regime]}): le vendite sono senza IVA, quindi i
+        riquadri dell'IVA a debito e del saldo non sono mostrati.
       </p>
       <div class="riquadri">
-        {#if anno !== null}
+        {#if anno !== null && soglia}
           <div class="riquadro largo">
             <span class="etichetta">Soglia dei ricavi {anno}</span>
-            <strong class="valore">{Math.round((s.emesse.imponibile / SOGLIA_FORFETTARIO) * 100)}% di € {euro(SOGLIA_FORFETTARIO)}</strong>
-            <div class="soglia" role="img" aria-label="{Math.round((s.emesse.imponibile / SOGLIA_FORFETTARIO) * 100)}% della soglia">
-              <span class:oltre={s.emesse.imponibile > SOGLIA_FORFETTARIO}
-                style="width: {Math.min(100, (s.emesse.imponibile / SOGLIA_FORFETTARIO) * 100)}%"></span>
+            <strong class="valore">{quota}% di € {euro(soglia)}</strong>
+            <div class="soglia" role="img" aria-label="{quota}% della soglia">
+              <span class:oltre={s.ricavi > soglia} style="width: {Math.min(100, Math.max(0, quota))}%"></span>
             </div>
             <span class="dettaglio">
-              {#if s.emesse.imponibile > SOGLIA_USCITA_IMMEDIATA}
-                Oltre € {euro(SOGLIA_USCITA_IMMEDIATA)}: si esce dal regime già da quest'anno. Verifica con il tuo commercialista.
-              {:else if s.emesse.imponibile > SOGLIA_FORFETTARIO}
-                Oltre la soglia: dal prossimo anno si passa al regime ordinario. Verifica con il tuo commercialista.
+              Ricavi € {euro(s.ricavi)}{#if s.emesse.contributi}{" "}(senza € {euro(s.emesse.contributi)} di contributi integrativi){/if}.
+              {#if s.ricavi > soglia}
+                Oltre la soglia{s.regime === "forfettario" ? ": dal prossimo anno le fatture vanno emesse con IVA" : ""}.
               {:else}
-                Restano € {euro(SOGLIA_FORFETTARIO - s.emesse.imponibile)} prima della soglia (calcolo per data fattura, non per incasso).
+                Restano € {euro(soglia - s.ricavi)} prima della soglia.
               {/if}
+              {#if s.regime === "forfettario"}
+                Per le imposte sui redditi la soglia è € {euro(SOGLIA_FORFETTARIO_REDDITI)} (legge di bilancio 2027).
+              {/if}
+              Calcolo per data fattura, non per incasso: verifica con il tuo commercialista.
             </span>
           </div>
         {/if}
         <div class="riquadro">
           <span class="etichetta">IVA pagata sugli acquisti</span>
           <strong class="valore">€ {euro(s.ricevute.imposta)}</strong>
-          <span class="dettaglio">non detraibile nel regime forfettario</span>
+          <span class="dettaglio">non detraibile, è un costo</span>
         </div>
+        {#if s.inversione || s.autofatture}
+          <div class="riquadro">
+            <span class="etichetta">IVA da versare</span>
+            <strong class="valore">€ {euro(s.inversione + s.autofatture)}</strong>
+            <span class="dettaglio">integrazioni in inversione contabile e autofatture, con F24 entro il 16 del mese dopo</span>
+          </div>
+        {/if}
       </div>
     {:else}
       <h2 class="h6 titolo-gruppo">IVA</h2>
       <div class="riquadri">
         <div class="riquadro">
           <span class="etichetta">IVA a debito</span>
-          <strong class="valore">€ {euro(s.emesse.imposta)}</strong>
+          <strong class="valore">€ {euro(debito)}</strong>
           <span class="dettaglio">
-            {#if s.emesse.scissione}di cui € {euro(s.emesse.scissione)} in scissione dei pagamenti{:else}sulle fatture emesse{/if}
+            {[
+              s.emesse.scissione ? `di cui € ${euro(s.emesse.scissione)} in scissione dei pagamenti` : "",
+              s.emesse.differita ? `€ ${euro(s.emesse.differita)} ad esigibilità differita` : "",
+              s.inversione ? `€ ${euro(s.inversione)} da integrazioni in inversione contabile` : "",
+              s.autofatture ? `€ ${euro(s.autofatture)} da autofatture` : "",
+            ].filter(Boolean).join(" · ") || "sulle fatture emesse"}
           </span>
         </div>
         <div class="riquadro">
           <span class="etichetta">IVA a credito</span>
-          <strong class="valore">€ {euro(s.ricevute.imposta)}</strong>
-          <span class="dettaglio">sulle fatture ricevute</span>
+          <strong class="valore">€ {euro(credito)}</strong>
+          <span class="dettaglio">
+            {s.inversione ? `di cui € ${euro(s.inversione)} da integrazioni in inversione contabile` : "sulle fatture ricevute, se detraibile"}
+          </span>
         </div>
         <div class="riquadro">
           <span class="etichetta">Saldo IVA indicativo</span>
-          <strong class="valore">€ {euro(saldoIva)}</strong>
+          <strong class="valore">€ {euro(Math.abs(saldoIva))}</strong>
           <span class="dettaglio">{saldoIva >= 0 ? "a debito" : "a credito"} (debito − scissione − credito)</span>
         </div>
+      </div>
+    {/if}
+
+    {#if s.emesse.ritenute || s.ricevute.ritenute || s.emesse.scissione}
+      <h2 class="h6 titolo-gruppo">Incassi e ritenute</h2>
+      <div class="riquadri">
+        <div class="riquadro">
+          <span class="etichetta">Netto da incassare</span>
+          <strong class="valore">€ {euro(s.emesse.totale - s.emesse.ritenute - s.emesse.scissione)}</strong>
+          <span class="dettaglio">totale emesse senza ritenute e IVA in scissione</span>
+        </div>
+        {#if s.emesse.ritenute}
+          <div class="riquadro">
+            <span class="etichetta">Ritenute subite</span>
+            <strong class="valore">€ {euro(s.emesse.ritenute)}</strong>
+            <span class="dettaglio">trattenute dai clienti, da scomputare in dichiarazione</span>
+          </div>
+        {/if}
+        {#if s.ricevute.ritenute}
+          <div class="riquadro">
+            <span class="etichetta">Ritenute da versare</span>
+            <strong class="valore">€ {euro(s.ricevute.ritenute)}</strong>
+            <span class="dettaglio">sulle fatture ricevute, con F24 entro il 16 del mese dopo il pagamento</span>
+          </div>
+        {/if}
+      </div>
+    {/if}
+
+    {#if !s.forfettario && (debito || credito)}
+      <div class="pannello">
+        <div class="titolo-pannello">
+          <h2 class="h6 mb-0">IVA {anno === null ? "per anno" : `nel ${anno}`}</h2>
+          {#if anno !== null}
+            <button class="btn btn-link btn-xs p-0" aria-pressed={!trimestrale} onclick={() => (trimestrale = !trimestrale)}>
+              {trimestrale ? "Mostra per mese" : "Mostra per trimestre"}
+            </button>
+          {/if}
+        </div>
+        <table class="table table-sm tabella-dati">
+          <caption class="visually-hidden">IVA a debito e a credito per periodo</caption>
+          <thead><tr><th>Periodo</th><th class="num">A debito</th><th class="num">A credito</th><th class="num">Saldo</th></tr></thead>
+          <tbody>
+            {#each periodiIva as p (p.etichetta)}
+              {@const saldo = p.debito - p.credito}
+              <tr>
+                <td>{p.etichetta}</td>
+                <td class="num">€ {euro(p.debito)}</td>
+                <td class="num">€ {euro(p.credito)}</td>
+                <td class="num">€ {euro(Math.abs(saldo))} {saldo > 0.004 ? "a debito" : saldo < -0.004 ? "a credito" : ""}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+        <p class="text-secondary-ri nota-tabella mb-0">
+          Per data del documento, senza IVA in scissione. Le fatture ricevute si detraggono dal mese in cui sono arrivate,
+          che può essere successivo; gli acconti versati non sono considerati.
+        </p>
       </div>
     {/if}
 
@@ -246,6 +356,50 @@
         </div>
       {/if}
     </div>
+
+    <div class="colonne">
+      {#each [{ titolo: "Vendite per aliquota e natura", righe: s.aliquoteEmesse }, { titolo: "Acquisti per aliquota e natura", righe: s.aliquoteRicevute }] as r (r.titolo)}
+        <div class="pannello">
+          <div class="titolo-pannello"><h2 class="h6 mb-0">{r.titolo}</h2></div>
+          {#if r.righe.length === 0}
+            <p class="text-secondary-ri mb-0">Nessun documento nel periodo.</p>
+          {:else}
+            <table class="table table-sm tabella-dati">
+              <thead><tr><th>Aliquota o natura</th><th class="num">Imponibile</th><th class="num">Imposta</th></tr></thead>
+              <tbody>
+                {#each r.righe as riga (riga.chiave)}
+                  <tr><td>{riga.etichetta}</td><td class="num">{euro(riga.imponibile)}</td><td class="num">{euro(riga.imposta)}</td></tr>
+                {/each}
+              </tbody>
+            </table>
+          {/if}
+        </div>
+      {/each}
+    </div>
+
+    {#if s.bollo.length}
+      <div class="pannello">
+        <div class="titolo-pannello"><h2 class="h6 mb-0">Imposta di bollo sulle fatture emesse nel {anno}</h2></div>
+        <table class="table table-sm tabella-dati">
+          <thead><tr><th>Trimestre</th><th class="num">Fatture</th><th class="num">Importo</th><th class="num">Versamento entro</th></tr></thead>
+          <tbody>
+            {#each s.bollo as b (b.trimestre)}
+              <tr>
+                <td>{b.trimestre}° trimestre</td>
+                <td class="num">{b.documenti}</td>
+                <td class="num">€ {euro(b.importo)}</td>
+                <td class="num">{b.importo ? data(b.scadenza) : "—"}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+        <p class="text-secondary-ri nota-tabella mb-0">
+          Bollo virtuale indicato nelle fatture. Sotto € {euro(5000)} il primo trimestre si versa con il secondo, e i primi due
+          con il terzo; se la scadenza è festiva slitta al primo giorno lavorativo. L'importo esatto è nell'area Fatture e
+          Corrispettivi.
+        </p>
+      </div>
+    {/if}
 
     <div class="colonne">
       {#each [{ titolo: "Clienti", elenco: s.clienti, tutti: tuttiClienti, classe: "emesse", iva: "IVA a debito" }, { titolo: "Fornitori", elenco: s.fornitori, tutti: tuttiFornitori, classe: "ricevute", iva: "IVA a credito" }] as blocco (blocco.titolo)}
@@ -357,6 +511,13 @@
   .nota-gruppo {
     font-size: 0.85rem;
     margin: -0.25rem 0 0.5rem;
+  }
+  .nota-esclusi {
+    font-size: 0.85rem;
+    margin: -0.5rem 0 1rem;
+  }
+  .nota-tabella {
+    font-size: 0.8rem;
   }
   .riquadro.largo {
     grid-column: span 2;

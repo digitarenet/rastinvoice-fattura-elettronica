@@ -11,12 +11,22 @@ Novità, miglioramenti e correzioni di RastInvoice (fino alla 0.9.0 chiamato Rus
 - Verifica del certificatore accreditato AgID e della revoca delle firme.
 - Verifica della firma del gestore sulle email PEC.
 - Avviso delle nuove versioni con l'elenco delle novità, solo con il consenso.
+- Statistiche: IVA per mese e per trimestre.
+- Statistiche: riepilogo per aliquota e natura.
+- Statistiche: ritenute e netto da incassare.
+- Statistiche: imposta di bollo per trimestre con le scadenze.
+- Statistiche: soglia del forfettario del Terzo settore (RF21).
 
 ### Modificato
 - Pulsanti Stampa e PDF con etichetta e stile indicato.
+- Statistiche: soglie del forfettario aggiornate alla legge di bilancio 2027.
 
 ### Corretto
 - Ctrl+P stampa la fattura mostrata.
+- Statistiche: esclusi i documenti doppi, in valuta estera e le comunicazioni TD29.
+- Statistiche: IVA in inversione contabile a debito e a credito.
+- Statistiche: autofatture, scissione dei pagamenti e note di credito con importi negativi.
+- Statistiche: separatore delle migliaia negli importi.
 
 ## 1.4.0
 

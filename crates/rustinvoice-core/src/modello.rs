@@ -427,6 +427,17 @@ pub struct Allegato {
     pub dimensione: usize,
 }
 
+/// Riga IVA sintetica per le statistiche: aliquota o natura con i relativi
+/// importi ed esigibilità (`I`, `D`, `S` o vuota).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct RigaIva {
+    pub aliquota: Decimal,
+    pub natura: String,
+    pub imponibile: Decimal,
+    pub imposta: Decimal,
+    pub esigibilita: String,
+}
+
 /// Corpo della fattura (`FatturaElettronicaBody`). Un file può contenerne
 /// più di uno: è il caso del "lotto di fatture".
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -498,6 +509,86 @@ impl Corpo {
             imposta += iva;
         }
         (imponibile, imposta)
+    }
+
+    /// Righe IVA per aliquota o natura: i riepiloghi del documento oppure,
+    /// per la fattura semplificata, le voci raggruppate per aliquota e natura.
+    pub fn righe_iva(&self) -> Vec<RigaIva> {
+        if !self.riepiloghi.is_empty() {
+            return self
+                .riepiloghi
+                .iter()
+                .map(|r| RigaIva {
+                    aliquota: r.aliquota_iva.unwrap_or_default(),
+                    natura: r.natura.clone().unwrap_or_default(),
+                    imponibile: r.imponibile_importo.unwrap_or_default(),
+                    imposta: r.imposta.unwrap_or_default(),
+                    esigibilita: r.esigibilita_iva.clone().unwrap_or_default(),
+                })
+                .collect();
+        }
+        let mut righe: Vec<RigaIva> = Vec::new();
+        for l in &self.linee {
+            let importo = l.prezzo_totale.unwrap_or_default();
+            let aliquota = l.aliquota_iva.unwrap_or_default();
+            let iva = match l.imposta {
+                Some(i) => i,
+                None if !aliquota.is_zero() => {
+                    (importo * aliquota / (Decimal::from(100) + aliquota)).round_dp(2)
+                }
+                None => Decimal::ZERO,
+            };
+            let natura = l.natura.clone().unwrap_or_default();
+            match righe
+                .iter_mut()
+                .find(|r| r.aliquota == aliquota && r.natura == natura)
+            {
+                Some(r) => {
+                    r.imponibile += importo - iva;
+                    r.imposta += iva;
+                }
+                None => righe.push(RigaIva {
+                    aliquota,
+                    natura,
+                    imponibile: importo - iva,
+                    imposta: iva,
+                    esigibilita: String::new(),
+                }),
+            }
+        }
+        righe
+    }
+
+    /// Somma delle ritenute (d'acconto, previdenziali, contributi) indicate.
+    pub fn ritenute(&self) -> Decimal {
+        self.dati_generali
+            .documento
+            .ritenute
+            .iter()
+            .map(|r| r.importo.unwrap_or_default())
+            .sum()
+    }
+
+    /// Imposta di bollo assolta in modo virtuale (zero se assente). Se
+    /// l'importo non è indicato vale quello ordinario di 2 euro.
+    pub fn bollo(&self) -> Decimal {
+        match &self.dati_generali.documento.bollo {
+            Some(b) => b.importo.unwrap_or(Decimal::new(200, 2)),
+            None => Decimal::ZERO,
+        }
+    }
+
+    /// Contributi integrativi delle casse professionali (TC01-TC21): non
+    /// sono compensi, anche se rientrano nell'imponibile. La rivalsa INPS
+    /// (TC22) resta esclusa da questa somma.
+    pub fn contributi_integrativi(&self) -> Decimal {
+        self.dati_generali
+            .documento
+            .casse_previdenziali
+            .iter()
+            .filter(|c| c.tipo.as_deref().map(str::trim) != Some("TC22"))
+            .map(|c| c.importo_contributo.unwrap_or_default())
+            .sum()
     }
 
     /// Vero se l'IVA è in scissione dei pagamenti (versata dall'ente pubblico).

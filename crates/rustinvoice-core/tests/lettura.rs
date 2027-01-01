@@ -245,3 +245,52 @@ fn busta_minima(contenuto: &[u8]) -> Vec<u8> {
     );
     tlv(0x30, &[oid_signed, tlv(0xA0, &signed)].concat())
 }
+
+#[test]
+fn righe_iva_bollo_ritenute_casse() {
+    use rustinvoice_core::modello::{CassaPrevidenziale, Ritenuta};
+    let f = fattura("ordinaria_fpr12.xml");
+    let c = &f.corpi[0];
+    let righe = c.righe_iva();
+    assert_eq!(righe.len(), 1);
+    assert_eq!(righe[0].aliquota, d("22.00"));
+    assert_eq!(righe[0].imponibile, d("1240.00"));
+    assert_eq!(righe[0].imposta, d("272.80"));
+    assert_eq!(righe[0].esigibilita, "I");
+    assert_eq!(c.bollo(), d("2.00"));
+    assert_eq!(c.ritenute(), Decimal::ZERO);
+
+    // Ritenute e casse: contributo integrativo escluso la rivalsa INPS (TC22).
+    let mut c = c.clone();
+    c.dati_generali.documento.ritenute = vec![
+        Ritenuta {
+            importo: Some(d("200.00")),
+            ..Default::default()
+        },
+        Ritenuta {
+            importo: Some(d("10.00")),
+            ..Default::default()
+        },
+    ];
+    c.dati_generali.documento.casse_previdenziali = vec![
+        CassaPrevidenziale {
+            tipo: Some("TC04".into()),
+            importo_contributo: Some(d("40.00")),
+            ..Default::default()
+        },
+        CassaPrevidenziale {
+            tipo: Some("TC22".into()),
+            importo_contributo: Some(d("20.00")),
+            ..Default::default()
+        },
+    ];
+    assert_eq!(c.ritenute(), d("210.00"));
+    assert_eq!(c.contributi_integrativi(), d("40.00"));
+
+    // Semplificata: voci raggruppate per aliquota, IVA scorporata se assente.
+    let s = fattura("semplificata_fsm10.xml");
+    let righe = s.corpi[0].righe_iva();
+    let totale: Decimal = righe.iter().map(|r| r.imponibile + r.imposta).sum();
+    assert_eq!(totale, d("48.00"));
+    assert_eq!(s.corpi[0].bollo(), Decimal::ZERO);
+}

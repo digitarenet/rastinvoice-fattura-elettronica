@@ -51,6 +51,18 @@ pub struct Voce {
     /// Regime fiscale del cedente (`RF01` ordinario, `RF19` forfettario...).
     #[serde(default)]
     pub regime: String,
+    /// Righe IVA per aliquota o natura, per i riepiloghi delle statistiche.
+    #[serde(default)]
+    pub righe_iva: Vec<RigaIvaBreve>,
+    /// Ritenute indicate nel documento (stringa decimale).
+    #[serde(default)]
+    pub ritenute: String,
+    /// Imposta di bollo virtuale (stringa decimale, zero se assente).
+    #[serde(default)]
+    pub bollo: String,
+    /// Contributi integrativi delle casse professionali (non sono compensi).
+    #[serde(default)]
+    pub contributi_integrativi: String,
     pub divisa: String,
     pub prima_scadenza: String,
     pub firmato: bool,
@@ -62,6 +74,17 @@ pub struct Voce {
     pub controlli: usize,
     /// Testo normalizzato su cui eseguire la ricerca libera.
     pub testo: String,
+}
+
+/// Riga IVA di un documento, con importi come stringhe decimali.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RigaIvaBreve {
+    pub aliquota: String,
+    pub natura: String,
+    pub imponibile: String,
+    pub imposta: String,
+    /// `I` immediata, `D` differita, `S` scissione dei pagamenti.
+    pub esigibilita: String,
 }
 
 /// Messaggio SdI trovato durante la scansione.
@@ -371,6 +394,20 @@ fn leggi_documento(
                             .regime_fiscale
                             .clone()
                             .unwrap_or_default(),
+                        righe_iva: c
+                            .righe_iva()
+                            .into_iter()
+                            .map(|r| RigaIvaBreve {
+                                aliquota: r.aliquota.normalize().to_string(),
+                                natura: r.natura,
+                                imponibile: r.imponibile.to_string(),
+                                imposta: r.imposta.to_string(),
+                                esigibilita: r.esigibilita,
+                            })
+                            .collect(),
+                        ritenute: c.ritenute().to_string(),
+                        bollo: c.bollo().to_string(),
+                        contributi_integrativi: c.contributi_integrativi().to_string(),
                         divisa: d.divisa.clone().unwrap_or_else(|| "EUR".into()),
                         prima_scadenza: c
                             .prima_scadenza()
@@ -389,6 +426,9 @@ fn leggi_documento(
         }
     }
 }
+
+/// Versione dell'indice: cambia con il programma o con i dati estratti.
+const VERSIONE_INDICE: &str = concat!(env!("CARGO_PKG_VERSION"), "+statistiche");
 
 /// Indice locale dei file già letti, per non rileggere a ogni avvio quelli
 /// non modificati (utile soprattutto con cartelle di rete).
@@ -413,7 +453,7 @@ fn carica_indice(dir: &Path) -> Indice {
         .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or_default();
     // Con una nuova versione del programma la lettura può essere cambiata: si riparte da zero.
-    if indice.versione != env!("CARGO_PKG_VERSION") {
+    if indice.versione != VERSIONE_INDICE {
         return Indice::default();
     }
     indice
@@ -458,7 +498,7 @@ fn sotto(file: &str, radice: &str) -> bool {
 pub fn scansiona(percorsi: &[String], dir_dati: &Path) -> Esito {
     let mut vecchio = carica_indice(dir_dati).file;
     let mut nuovo = Indice {
-        versione: env!("CARGO_PKG_VERSION").to_owned(),
+        versione: VERSIONE_INDICE.to_owned(),
         file: HashMap::with_capacity(vecchio.len()),
     };
     let mut esito = Esito::default();

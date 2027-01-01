@@ -31,6 +31,13 @@ export interface Voce {
   scissione: boolean;
   /** Regime fiscale del cedente (RF19 = forfettario). */
   regime: string;
+  /** Righe IVA per aliquota o natura (assenti negli indici delle versioni precedenti). */
+  righe_iva?: RigaIva[];
+  ritenute?: string;
+  /** Imposta di bollo virtuale. */
+  bollo?: string;
+  /** Contributi integrativi delle casse professionali. */
+  contributi_integrativi?: string;
   divisa: string;
   prima_scadenza: string;
   firmato: boolean;
@@ -39,6 +46,15 @@ export interface Voce {
   avvisi: number;
   controlli: number;
   testo: string;
+}
+
+export interface RigaIva {
+  aliquota: string;
+  natura: string;
+  imponibile: string;
+  imposta: string;
+  /** I immediata, D differita, S scissione dei pagamenti. */
+  esigibilita: string;
 }
 
 export interface VoceMessaggio {
