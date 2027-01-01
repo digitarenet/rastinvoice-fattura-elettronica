@@ -12,6 +12,9 @@ senza connessione a Internet.
 Oltre a mostrare una singola fattura, tiene in ordine l'archivio delle fatture **ricevute ed emesse**: ricerca a
 testo libero, filtri per data e per contatto, rubrica di clienti e fornitori e statistiche su fatturato e IVA.
 
+RastInvoice è presente nel [catalogo del software open source per la Pubblica Amministrazione](https://catalogo-software.developers.italia.it/software/3401e89b-74a5-4606-adc8-162b49cde124)
+di Developers Italia.
+
 > Copyright (c) 2026 Andrea Re - info@digitare.net - [digitare.net](https://www.digitare.net)
 > Fino alla versione 0.9.0 il programma si chiamava RustinVoice; il repository si è chiamato prima `rust-in-voice`
 > e poi `rastinvoice`. I vecchi indirizzi vengono reindirizzati automaticamente.
@@ -49,6 +52,7 @@ Apre fatture emesse e ricevute in tutti i formati in cui arrivano di solito: `.x
 | Linux, tutte le distribuzioni | [AppImage](https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-x86_64.AppImage) | gratuito |
 | Debian, Ubuntu, Linux Mint | [pacchetto `.deb`](https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-amd64.deb) | gratuito |
 | Fedora, openSUSE, RHEL | [pacchetto `.rpm`](https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-x86_64.rpm) | gratuito |
+| Arch Linux, Manjaro | [pacchetto AUR `rastinvoice-bin`](https://aur.archlinux.org/packages/rastinvoice-bin), curato da Aldo Latino | gratuito |
 | Qualsiasi sistema | [codice sorgente](#compilazione) | gratuito |
 
 Tutte le versioni e le note di rilascio sono nelle [release di GitHub](https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases).
@@ -128,6 +132,8 @@ del Microsoft Store è firmata, non mostra avvisi e si aggiorna da sola.
 - **macOS:** Mac App Store, 2,99 €.
 - **Linux:** `.deb` per Debian e Ubuntu, `.rpm` per Fedora e openSUSE e AppImage nelle
   [release di GitHub](https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases).
+- **Arch Linux:** pacchetto [`rastinvoice-bin`](https://aur.archlinux.org/packages/rastinvoice-bin) su AUR,
+  preparato e mantenuto da Aldo Latino, che ringraziamo.
 - Chi preferisce può compilare il programma dai sorgenti su qualsiasi sistema (vedi Compilazione).
 - Materiale per gli store nella cartella [`store/`](store/README.md); i pacchetti si compilano in locale con gli
   script descritti lì.
@@ -199,38 +205,8 @@ FatturaPA 1.9.1.
 
 ## Stato del progetto
 
-La versione 1.0 è la prima versione stabile dell'applicazione desktop. Sono previste in seguito un'edizione
-web (SaaS) e una mobile.
-
-| Funzione | Stato |
-| --- | --- |
-| Modello dati FPA12 / FPR12 / FSM10 | fatto |
-| Lettura XML con codifiche UTF-8, UTF-16, ISO-8859-1, Windows-1252 | fatto |
-| Buste firmate `.p7m` (DER, BER, base64, annidate) | fatto |
-| Riconoscimento ricevute e notifiche SdI | fatto |
-| Tabelle codici (specifiche 1.9.1) | fatto |
-| Riga di comando (`info`, `json`, `scansiona`) | fatto |
-| Controlli di validità con codici errore SdI (calcoli, partite IVA, codici fiscali, IBAN) | fatto |
-| Validazione XSD completa | da fare |
-| Verifica crittografica della firma (integrità e firmatario) | fatto |
-| Verifica della catena di certificazione e revoca | da fare |
-| Email PEC `.eml` e archivi `.zip` | fatto |
-| Outlook `.msg` | da fare |
-| Indice locale per avvii rapidi, cartelle di rete e NAS | fatto |
-| Applicazione desktop (Windows, Linux, macOS) | fatto |
-| Vista "Moderna" e foglio di stile ufficiale AssoSoftware (scaricabile) | fatto |
-| Ricerca a testo libero, filtri per sezione, anno, date, contatto | fatto |
-| Rubrica clienti e fornitori | fatto |
-| Statistiche: fatturato, acquisti, IVA per anno, mese e controparte | fatto |
-| Trascina e rilascia, modalità portable | fatto |
-| Stampa, salvataggio HTML e XML, allegati, esportazione CSV | fatto |
-| Visualizzatore allegati (PDF, immagini, Word, Excel, ODS, CSV, testo, zip) | fatto |
-| Esportazione PDF diretta | fatto |
-| Fattura elettronica europea (norma EN 16931): UBL e CII, documenti della rete Peppol, PDF con XML incorporato ZUGFeRD e Factur-X | da fare |
-| Trasformazione XSL nativa (indipendente dal motore web di sistema) | fatto |
-| Notifiche SdI collegate alle fatture, con spiegazione delle sigle | fatto |
-| Interfaccia secondo il design system di Designers Italia (Bootstrap Italia) | fatto |
-| Accessibilità WCAG 2.1 AA: tastiera, contrasti, nomi accessibili, ingrandimento al 200% | fatto, prove con lettori di schermo da fare |
+Le funzioni disponibili sono descritte in [Funzionalità](#funzionalità), le novità di ogni versione nel
+[registro delle modifiche](docs/CHANGELOG.md) e le prossime attività nella [roadmap](ROADMAP.md).
 
 ## Struttura
 
@@ -327,7 +303,7 @@ cargo run -p rustinvoice-xslt --example trasforma -- foglio_di_stile.xsl fattura
 ## Versioni
 
 Le modifiche di ogni versione sono descritte nel [registro delle modifiche](docs/CHANGELOG.md), consultabile
-anche dalla voce **Credits** dell'applicazione.
+anche dalla voce **Credits** dell'applicazione. Le prossime attività sono nella [roadmap](ROADMAP.md).
 
 ## Riferimenti normativi
 
