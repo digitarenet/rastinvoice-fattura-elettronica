@@ -43,6 +43,7 @@ Apre fatture emesse e ricevute in tutti i formati in cui arrivano di solito: `.x
   <a href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-amd64.deb"><img src="https://img.shields.io/badge/Debian%20e%20Ubuntu-.deb-A81D33?style=for-the-badge&logo=debian&logoColor=white" alt="Pacchetto .deb per Debian e Ubuntu"></a>
   <a href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-x86_64.rpm"><img src="https://img.shields.io/badge/Fedora%20e%20openSUSE-.rpm-294172?style=for-the-badge&logo=fedora&logoColor=white" alt="Pacchetto .rpm per Fedora e openSUSE"></a>
   <a href="https://github.com/digitarenet/rastinvoice-fattura-elettronica/releases/latest/download/RastInvoice-linux-x86_64.AppImage"><img src="https://img.shields.io/badge/Linux-AppImage-333333?style=for-the-badge&logo=linux&logoColor=white" alt="AppImage per Linux"></a>
+  <a href="https://aur.archlinux.org/packages/rastinvoice-bin"><img src="https://img.shields.io/badge/Arch%20Linux-AUR-1793D1?style=for-the-badge&logo=archlinux&logoColor=white" alt="Pacchetto AUR per Arch Linux"></a>
 </p>
 
 | Sistema | Dove scaricarlo | Prezzo |
