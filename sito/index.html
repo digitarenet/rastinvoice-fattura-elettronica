@@ -47,17 +47,17 @@
     "@type": "SoftwareApplication",
     "name": "RastInvoice",
     "alternateName": "RastInvoice visualizzatore fatture elettroniche",
-    "description": "Visualizzatore gratuito e open source di fatture elettroniche italiane FatturaPA: file XML, P7M firmati, archivi ZIP ed email PEC, con archivio, ricerca, rubrica e statistiche.",
+    "description": "Visualizzatore gratuito e open source di fatture elettroniche italiane FatturaPA: file XML, P7M firmati, archivi ZIP, email PEC e messaggi Outlook, con archivio, ricerca, rubrica e statistiche.",
     "applicationCategory": "BusinessApplication",
     "applicationSubCategory": "Visualizzatore di fatture elettroniche",
     "operatingSystem": "Windows 10, Windows 11, macOS, Linux, Arch Linux (AUR)",
     "inLanguage": "it",
-    "softwareVersion": "1.4.0",
+    "softwareVersion": "1.5.0",
     "downloadUrl": "https://www.rastinvoice.it/#scarica",
     "datePublished": "2026-11-11",
     "featureList": [
       "Apertura di fatture elettroniche XML e XML.P7M firmate",
-      "Archivi ZIP ed email PEC",
+      "Archivi ZIP, email PEC e messaggi Outlook .msg",
       "Conversione della fattura elettronica in PDF",
       "Ricerca a testo libero e filtri per data e contatto",
       "Rubrica clienti e fornitori",
@@ -67,7 +67,7 @@
       "Notifiche SdI collegate alle fatture",
       "Funzionamento offline"
     ],
-    "fileFormat": ["application/xml", "application/pkcs7-mime", "application/zip", "message/rfc822"],
+    "fileFormat": ["application/xml", "application/pkcs7-mime", "application/zip", "message/rfc822", "application/vnd.ms-outlook"],
     "isAccessibleForFree": true,
     "publisher": { "@id": "https://www.rastinvoice.it/#editore" },
     "license": "https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12",
@@ -117,7 +117,7 @@
       "name": "Posso aprire le fatture scaricate dal cassetto fiscale o ricevute via PEC?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sì. Puoi aprire i file scaricati dal portale Fatture e Corrispettivi dell'Agenzia delle Entrate, gli archivi .zip e le email PEC .eml, senza estrarli."
+        "text": "Sì. Puoi aprire i file scaricati dal portale Fatture e Corrispettivi dell'Agenzia delle Entrate, gli archivi .zip, le email PEC .eml e i messaggi Outlook .msg, senza estrarli."
       }
     },
     {
@@ -405,7 +405,7 @@ cargo build --release -p rustinvoice-desktop</code></pre>
                 <li>Fattura ordinaria (FPR12), fattura PA (FPA12) e semplificata (FSM10)</li>
                 <li>File <code>.xml</code> e <code>.xml.p7m</code> firmati, anche in base64 o con più firme</li>
                 <li>Lotti con più fatture nello stesso file</li>
-                <li>Archivi <code>.zip</code> ed email PEC <code>.eml</code>, senza estrarli</li>
+                <li>Archivi <code>.zip</code>, email PEC <code>.eml</code> e messaggi Outlook <code>.msg</code>, senza estrarli</li>
                 <li>Cartelle intere, anche su disco di rete o NAS</li>
               </ul>
             </div>
@@ -619,10 +619,10 @@ cargo build --release -p rustinvoice-desktop</code></pre>
               <caption class="visually-hidden">Scheda tecnica di RastInvoice</caption>
               <tbody>
                 <tr><th scope="row">Tipo di programma</th><td>Visualizzatore e archivio di fatture elettroniche</td></tr>
-                <tr><th scope="row">Versione</th><td>1.4.0 (novembre 2026)</td></tr>
+                <tr><th scope="row">Versione</th><td>1.5.0 (gennaio 2027)</td></tr>
                 <tr><th scope="row">Sistemi</th><td>Windows 10 e 11, macOS 10.13 o successivo, Linux a 64 bit (anche AUR per Arch Linux)</td></tr>
                 <tr><th scope="row">Prezzo</th><td>Gratuito su Windows e Linux, 2,99 € su Mac App Store</td></tr>
-                <tr><th scope="row">Formati</th><td>XML, XML.P7M (DER, BER, base64), ZIP, EML (PEC), lotti</td></tr>
+                <tr><th scope="row">Formati</th><td>XML, XML.P7M (DER, BER, base64), ZIP, EML (PEC), MSG (Outlook), lotti</td></tr>
                 <tr><th scope="row">Tipi di fattura</th><td>FPR12 tra privati, FPA12 verso la PA, FSM10 semplificata</td></tr>
                 <tr><th scope="row">Specifiche</th><td>FatturaPA 1.10, in vigore dall'11 gennaio 2027</td></tr>
                 <tr><th scope="row">Esportazione</th><td>PDF A4, HTML, XML, CSV</td></tr>
@@ -662,7 +662,7 @@ cargo build --release -p rustinvoice-desktop</code></pre>
               <details>
                 <summary>Posso aprire le fatture scaricate dal cassetto fiscale o ricevute via PEC?</summary>
                 <p>Sì. Puoi aprire i file scaricati dal portale Fatture e Corrispettivi dell'Agenzia delle Entrate, gli archivi
-                  <code>.zip</code> e le email PEC <code>.eml</code>, senza estrarli.</p>
+                  <code>.zip</code>, le email PEC <code>.eml</code> e i messaggi Outlook <code>.msg</code>, senza estrarli.</p>
               </details>
               <details>
                 <summary>Funziona con le fatture verso la Pubblica Amministrazione?</summary>

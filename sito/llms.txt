@@ -1,15 +1,15 @@
 # RastInvoice
 
-> RastInvoice è un visualizzatore gratuito e open source di fatture elettroniche italiane (formato FatturaPA). Apre file XML e XML.P7M firmati, archivi ZIP ed email PEC, mostra la fattura in modo leggibile, la converte in PDF e tiene l'archivio di fatture ricevute ed emesse con ricerca, rubrica di clienti e fornitori e statistiche. Funziona offline su Windows, macOS e Linux. Sviluppato in Italia da Andrea Re (digitare.net).
+> RastInvoice è un visualizzatore gratuito e open source di fatture elettroniche italiane (formato FatturaPA). Apre file XML e XML.P7M firmati, archivi ZIP, email PEC e messaggi Outlook .msg, mostra la fattura in modo leggibile, la converte in PDF e tiene l'archivio di fatture ricevute ed emesse con ricerca, rubrica di clienti e fornitori e statistiche. Funziona offline su Windows, macOS e Linux. Sviluppato in Italia da Andrea Re (digitare.net).
 
 Fatti principali:
 
-- Versione: 1.4.0 (novembre 2026)
+- Versione: 1.5.0 (gennaio 2027)
 - Prezzo: gratuito su Windows (Microsoft Store: https://apps.microsoft.com/detail/9P4DGT99P024, oppure file .exe senza installazione) e Linux (.deb, .rpm, AppImage; per Arch Linux pacchetto rastinvoice-bin su AUR, curato da Aldo Latino: https://aur.archlinux.org/packages/rastinvoice-bin); 2,99 € su Mac App Store
 - Licenza: EUPL-1.2 (software libero, open source). Il codice sorgente completo è pubblico su GitHub (https://github.com/digitarenet/rastinvoice-fattura-elettronica): chiunque può scaricarlo, verificarlo e compilarlo su Windows, macOS o Linux con Rust e Node.js
-- Formati: XML, XML.P7M (DER, BER, base64, firme annidate), ZIP, EML (PEC), lotti di fatture
+- Formati: XML, XML.P7M (DER, BER, base64, firme annidate), ZIP, EML (PEC), MSG (Outlook), lotti di fatture
 - Tipi di fattura: FPR12 (tra privati), FPA12 (verso la Pubblica Amministrazione), FSM10 (semplificata)
-- Specifiche: FatturaPA 1.9.1, in vigore dal 15 maggio 2026
+- Specifiche: FatturaPA 1.10, in vigore dall'11 gennaio 2027
 - Viste: Moderna, foglio di stile ufficiale AssoSoftware (motore XSLT interno), XML
 - Controlli: verifica della firma digitale (integrità e firmatario), controlli di calcolo e formali con i codici di errore del Sistema di Interscambio, notifiche SdI collegate alle fatture
 - Esportazione: PDF A4 con testo selezionabile, HTML, XML estratto dal P7M, elenco in CSV
