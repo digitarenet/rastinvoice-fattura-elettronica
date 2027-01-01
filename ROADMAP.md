@@ -4,7 +4,6 @@ Cose da fare. Quelle completate passano nel [registro delle modifiche](docs/CHAN
 
 ## 1.5.0
 
-- Specifiche tecniche FatturaPA 1.10 (in vigore dall'11 gennaio 2027)
 - PDF con il foglio di stile scelto (Moderna o AssoSoftware)
 - Verifica della catena di certificazione e della revoca delle firme
 - Verifica delle email PEC

@@ -2,7 +2,7 @@
 // Autore: Andrea Re @ 2026 - info@digitare.net
 //
 // Tabelle dei codici previsti dalle specifiche tecniche FatturaPA
-// (versione 1.9.1, in vigore dal 15 maggio 2026), con la descrizione da
+// (versione 1.10, in vigore dall'11 gennaio 2027), con la descrizione da
 // mostrare all'utente. Un codice assente dalle tabelle restituisce `None`:
 // l'interfaccia lo mostrerà come "codice non previsto", senza bloccare la
 // visualizzazione.
@@ -35,10 +35,10 @@ pub const TIPO_DOCUMENTO: &[(&str, &str)] = &[
         "TD17",
         "Integrazione/autofattura per acquisto servizi dall'estero",
     ),
-    ("TD18", "Integrazione per acquisto di beni intracomunitari"),
+    ("TD18", "Integrazione per acquisto di beni intraunionali"),
     (
         "TD19",
-        "Integrazione/autofattura per acquisto di beni ex art. 17 c. 2 DPR 633/72",
+        "Integrazione/autofattura per acquisto di beni da soggetti non residenti",
     ),
     (
         "TD20",
@@ -50,36 +50,36 @@ pub const TIPO_DOCUMENTO: &[(&str, &str)] = &[
         "TD23",
         "Estrazione beni da Deposito IVA con versamento dell'IVA",
     ),
-    ("TD24", "Fattura differita (art. 21 c. 4 lett. a)"),
+    (
+        "TD24",
+        "Fattura differita (art. 72 c. 4 lett. a D.Lgs. 10/2026)",
+    ),
     (
         "TD25",
-        "Fattura differita (art. 21 c. 4 terzo periodo lett. b)",
+        "Fattura differita (art. 72 c. 4 lett. b D.Lgs. 10/2026)",
     ),
-    (
-        "TD26",
-        "Cessione di beni ammortizzabili e per passaggi interni",
-    ),
+    ("TD26", "Cessione di beni ammortizzabili e passaggi interni"),
     (
         "TD27",
         "Fattura per autoconsumo o per cessioni gratuite senza rivalsa",
     ),
-    ("TD28", "Acquisti da San Marino con IVA (fattura cartacea)"),
+    ("TD28", "Acquisti da San Marino con IVA"),
     ("TD29", "Comunicazione per omessa o irregolare fatturazione"),
 ];
 
 /// Natura dell'operazione (`Natura`), inclusi i codici generici storici
 /// N2, N3, N6 non più ammessi dal 2021 ma presenti negli archivi.
 pub const NATURA: &[(&str, &str)] = &[
-    ("N1", "Escluse ex art. 15 DPR 633/72"),
+    ("N1", "Escluse ex art. 29 D.Lgs. 10/2026 (già art. 15 DPR 633/72)"),
     ("N2", "Non soggette (codice non più valido dal 2021)"),
     (
         "N2.1",
-        "Non soggette ad IVA ai sensi degli artt. da 7 a 7-septies DPR 633/72",
+        "Non soggette ad IVA ai sensi dell'art. 2 c. 1, art. 15, artt. 17-20 e art. 22 D.Lgs. 10/2026",
     ),
     ("N2.2", "Non soggette - altri casi"),
     ("N3", "Non imponibili (codice non più valido dal 2021)"),
     ("N3.1", "Non imponibili - esportazioni"),
-    ("N3.2", "Non imponibili - cessioni intracomunitarie"),
+    ("N3.2", "Non imponibili - cessioni intraunionali"),
     ("N3.3", "Non imponibili - cessioni verso San Marino"),
     (
         "N3.4",
@@ -126,7 +126,7 @@ pub const NATURA: &[(&str, &str)] = &[
         "Inversione contabile - operazioni settore energetico",
     ),
     ("N6.9", "Inversione contabile - altri casi"),
-    ("N7", "IVA assolta in altro stato UE"),
+    ("N7", "IVA assolta in altro Stato UE e regimi OSS/IOSS"),
 ];
 
 /// Modalità di pagamento (`ModalitaPagamento`).
@@ -160,32 +160,27 @@ pub const MODALITA_PAGAMENTO: &[(&str, &str)] = &[
 pub const REGIME_FISCALE: &[(&str, &str)] = &[
     ("RF01", "Ordinario"),
     ("RF02", "Contribuenti minimi"),
-    ("RF04", "Agricoltura e attività connesse e pesca"),
+    ("RF04", "Produttori agricoli e attività agricole connesse"),
     ("RF05", "Vendita sali e tabacchi"),
     ("RF06", "Commercio fiammiferi"),
     ("RF07", "Editoria"),
-    ("RF08", "Gestione servizi telefonia pubblica"),
-    (
-        "RF09",
-        "Rivendita documenti di trasporto pubblico e di sosta",
-    ),
+    ("RF08", "Telefonia/telecomunicazioni"),
+    ("RF09", "Rivendita documenti di viaggio e sosta"),
     ("RF10", "Intrattenimenti, giochi e altre attività"),
-    ("RF11", "Agenzie viaggi e turismo"),
+    ("RF11", "Agenzie di viaggio e turismo"),
     ("RF12", "Agriturismo"),
     ("RF13", "Vendite a domicilio"),
-    (
-        "RF14",
-        "Rivendita beni usati, oggetti d'arte, d'antiquariato o da collezione",
-    ),
-    (
-        "RF15",
-        "Agenzie di vendite all'asta di oggetti d'arte, antiquariato o da collezione",
-    ),
+    ("RF14", "Rivendita beni usati, arte e antiquariato"),
+    ("RF15", "Agenzie di vendite all'asta beni usati"),
     ("RF16", "IVA per cassa P.A."),
     ("RF17", "IVA per cassa"),
     ("RF18", "Altro"),
-    ("RF19", "Regime forfettario"),
+    ("RF19", "Regime forfetario"),
     ("RF20", "Regime transfrontaliero di franchigia IVA"),
+    (
+        "RF21",
+        "Regime forfetario enti del Terzo settore (art. 86 D.Lgs. 117/2017)",
+    ),
 ];
 
 /// Tipo di cassa previdenziale (`TipoCassa`).
@@ -301,6 +296,8 @@ mod test {
         assert_eq!(natura("N2.2"), Some("Non soggette - altri casi"));
         assert!(tipo_documento("TD99").is_none());
         assert!(e_nota_di_credito("TD04"));
+        // Regime introdotto dalle specifiche 1.10.
+        assert!(regime_fiscale("RF21").is_some());
     }
 
     #[test]

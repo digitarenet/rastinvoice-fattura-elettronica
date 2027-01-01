@@ -2,7 +2,12 @@
 
 Novità, miglioramenti e correzioni di RastInvoice (fino alla 0.9.0 chiamato RustinVoice).
 
-## 1.4.0 - 2026-11-16
+## 1.5.0 - 2027-01-01
+
+### Aggiunto
+- Specifiche FatturaPA 1.10, con il nuovo regime fiscale RF21.
+
+## 1.4.0
 
 ### Aggiunto
 - Filtro per cliente nelle emesse e per fornitore nelle ricevute.

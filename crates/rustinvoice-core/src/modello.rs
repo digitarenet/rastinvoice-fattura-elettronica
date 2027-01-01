@@ -122,7 +122,7 @@ pub struct Soggetto {
     pub provincia_albo: Option<String>,
     pub numero_iscrizione_albo: Option<String>,
     pub data_iscrizione_albo: Option<NaiveDate>,
-    /// Codice del regime fiscale (RF01 ... RF19), solo per il cedente.
+    /// Codice del regime fiscale (RF01 ... RF21), solo per il cedente.
     pub regime_fiscale: Option<String>,
     pub sede: Option<Indirizzo>,
     pub stabile_organizzazione: Option<Indirizzo>,

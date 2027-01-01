@@ -32,7 +32,7 @@ Funziona senza connessione a Internet: le fatture restano sul tuo computer e i f
 mai modificati.
 
 APRE TUTTI I FORMATI
-• Fatture ordinarie, verso la Pubblica Amministrazione e semplificate (specifiche FatturaPA 1.9.1)
+• Fatture ordinarie, verso la Pubblica Amministrazione e semplificate (specifiche FatturaPA 1.10)
 • File XML e file firmati P7M, anche in base64 o con più firme
 • Archivi ZIP ed email PEC, letti al loro interno senza estrarli
 • Cartelle intere, anche su dischi di rete o NAS

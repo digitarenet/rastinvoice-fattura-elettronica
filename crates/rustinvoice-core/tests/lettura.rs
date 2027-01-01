@@ -170,6 +170,24 @@ fn semplificata() {
 }
 
 #[test]
+fn regime_forfetario_terzo_settore() {
+    // RF21 è stato introdotto dalle specifiche 1.10, sia nell'ordinaria sia nella semplificata.
+    for nome in ["ordinaria_fpr12.xml", "semplificata_fsm10.xml"] {
+        let xml = std::fs::read_to_string(dati(nome)).unwrap().replace(
+            "<RegimeFiscale>RF01</RegimeFiscale>",
+            "<RegimeFiscale>RF21</RegimeFiscale>",
+        );
+        let doc = apri_byte(xml.as_bytes()).expect("fattura leggibile");
+        let Contenuto::Fattura(f) = doc.contenuto else {
+            panic!("attesa una fattura");
+        };
+        let rf = f.intestazione.cedente_prestatore.regime_fiscale.as_deref();
+        assert_eq!(rf, Some("RF21"));
+        assert!(codici::regime_fiscale("RF21").is_some());
+    }
+}
+
+#[test]
 fn fattura_dentro_busta_p7m() {
     // Busta minima costruita a mano attorno al file di prova.
     let xml = std::fs::read(dati("ordinaria_fpr12.xml")).unwrap();

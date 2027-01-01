@@ -500,7 +500,7 @@ fn altri_importi(h: &mut String, d: &DatiGeneraliDocumento) {
     }
     if d.art73 {
         voci.push((
-            "Emesso ai sensi dell'art. 73 DPR 633/72".to_owned(),
+            "Emesso ai sensi dell'art. 91 D.Lgs. 10/2026 (già art. 73 DPR 633/72)".to_owned(),
             String::new(),
         ));
     }

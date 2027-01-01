@@ -66,7 +66,7 @@ del Microsoft Store è firmata, non mostra avvisi e si aggiorna da sola.
 
 **Apertura dei documenti**
 - Fatture ordinarie (FPR12), verso la Pubblica Amministrazione (FPA12) e semplificate (FSM10), secondo le
-  specifiche FatturaPA 1.9.1.
+  specifiche FatturaPA 1.10.
 - File `.xml` in UTF-8, UTF-16, ISO-8859-1 e Windows-1252.
 - File firmati `.p7m` in formato DER, BER o base64, anche con più firme annidate.
 - Lotti con più documenti nello stesso file.
@@ -201,7 +201,7 @@ archivi `.zip` e le email PEC `.eml`, senza estrarli.
 
 **Funziona anche con le fatture verso la Pubblica Amministrazione?**
 Sì: fattura PA (FPA12), fattura tra privati (FPR12) e fattura semplificata (FSM10), secondo le specifiche
-FatturaPA 1.9.1.
+FatturaPA 1.10.
 
 ## Stato del progetto
 
@@ -307,7 +307,7 @@ anche dalla voce **Credits** dell'applicazione. Le prossime attività sono nella
 
 ## Riferimenti normativi
 
-Il software è scritto a partire dalla documentazione pubblica dell'Agenzia delle Entrate sulla [fatturazione elettronica](https://www.agenziaentrate.gov.it/portale/fatturazione-elettronica-e-dati-fatture-transfrontaliere-new): specifiche tecniche del formato FatturaPA (versione 1.9.1, in vigore dal 15 maggio 2026) ed elenco dei controlli del Sistema di Interscambio.
+Il software è scritto a partire dalla documentazione pubblica dell'Agenzia delle Entrate sulla [fatturazione elettronica](https://www.agenziaentrate.gov.it/portale/fatturazione-elettronica-e-dati-fatture-transfrontaliere-new): specifiche tecniche del formato FatturaPA (versione 1.10, in vigore dall'11 gennaio 2027) ed elenco dei controlli del Sistema di Interscambio.
 
 ## Librerie utilizzate
 
