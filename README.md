@@ -149,7 +149,7 @@ programma: basta scriverlo a rastinvoice@digitare.net.
 | Windows 11 | nessuno: WebView2 è già incluso |
 | Windows 10 (64 bit) | componente Microsoft Edge WebView2, già presente se Windows è aggiornato |
 | Windows 8.1, 8, 7 | non supportati: Microsoft non aggiorna più WebView2 su questi sistemi e gli strumenti di compilazione attuali producono programmi solo per Windows 10 e successivi |
-| macOS | 10.13 High Sierra o successivo, Intel o Apple Silicon |
+| macOS | 11 Big Sur o successivo, Intel o Apple Silicon |
 | Linux | distribuzioni recenti a 64 bit con WebKitGTK 4.1 (Ubuntu 22.04, Debian 12, Fedora 38 o successive) |
 
 **WebView2 su Windows 10.** WebView2 è il componente di Microsoft che disegna l'interfaccia del programma ed è

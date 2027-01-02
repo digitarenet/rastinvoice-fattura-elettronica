@@ -9,9 +9,8 @@
 // fa stampare direttamente su file:
 // - Linux: WebKitGTK, stampa su file PDF senza finestra di dialogo;
 // - Windows: WebView2, PrintToPdf;
-// - macOS: WKWebView, operazione di stampa salvata su file (macOS 11 e
-//   successivi; sulle versioni precedenti l'interfaccia apre la finestra di
-//   stampa del sistema, che ha già il pulsante PDF).
+// - macOS: WKWebView, operazione di stampa salvata su file (macOS 11, la
+//   versione minima dell'app).
 
 use std::collections::HashMap;
 use std::path::Path;

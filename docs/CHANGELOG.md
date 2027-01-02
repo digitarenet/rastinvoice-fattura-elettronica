@@ -22,6 +22,7 @@ Novità, miglioramenti e correzioni di RastInvoice (fino alla 0.9.0 chiamato Rus
 - Statistiche: soglie del forfettario della legge di bilancio 2027.
 - Clienti e fornitori: vendite e acquisti separati, totali IVA inclusa.
 - Su macOS i suggerimenti dei pulsanti indicano le scorciatoie con ⌘ e ⌥.
+- Su macOS serve la versione 11 Big Sur o successiva.
 
 ### Corretto
 - Ctrl+P stampa la fattura mostrata.

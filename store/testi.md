@@ -120,6 +120,26 @@ l'archivio di fatture emesse e ricevute con ricerca, rubrica e statistiche.
 | `docs/immagini/statistiche.png` | Statistiche su fatturato, acquisti e IVA, con grafico mensile |
 | `docs/immagini/notifiche.png` | Ricevute e notifiche del Sistema di Interscambio collegate alle fatture |
 
+## Mac App Store
+
+Sullo Store l'app è a pagamento: nella scheda non si usa la parola "gratuito". Differenze rispetto ai testi
+sopra:
+
+- Descrizione completa: prima riga "RastInvoice è un visualizzatore open source di fatture elettroniche
+  italiane, emesse e ricevute:" e, al posto del paragrafo REQUISITI, "REQUISITI\nmacOS 11 o successivo, su Mac
+  con processore Intel o Apple Silicon."
+- Descrizione breve non usata (Apple chiede solo il testo promozionale, fino a 170 caratteri): "Apri, controlla
+  e stampa le fatture elettroniche XML, P7M, ZIP e PEC. Archivio di emesse e ricevute con ricerca, rubrica e
+  statistiche."
+- Novità della 1.5.0 (prima versione sullo Store): "Prima versione sul Mac App Store. Specifiche FatturaPA 1.10,
+  PDF anche con lo stile AssoSoftware, verifica del certificatore accreditato e della revoca delle firme,
+  fatture allegate ai messaggi Outlook .msg, nuove statistiche su IVA, ritenute e bollo."
+- Schermate: quelle di `docs/immagini/` portate a 2880×1800 (`sips --resampleHeight 1800`, poi
+  `--padToHeightWidth 1800 2880`), con le didascalie della tabella sopra.
+- Privacy dell'app: "Nessun dato raccolto". La verifica in rete delle firme scarica solo elenchi pubblici
+  (AgID e liste di revoca) e parte solo con il consenso dell'utente.
+- Categoria Economia, secondaria Produttività; classificazione 4+.
+
 ## Dati comuni
 
 | Campo | Valore |
@@ -133,5 +153,5 @@ l'archivio di fatture emesse e ricevute con ricerca, rubrica e statistiche.
 | Informativa privacy | https://www.rastinvoice.it/privacy.html (in alternativa https://github.com/digitarenet/rastinvoice-fattura-elettronica/blob/main/docs/PRIVACY.md) |
 | Codice sorgente | https://github.com/digitarenet/rastinvoice-fattura-elettronica |
 | Lingua | italiano |
-| Requisiti di sistema | Windows 10 o 11 (64 bit) con WebView2; macOS 10.13 o successivo; Linux a 64 bit con WebKitGTK 4.1 |
+| Requisiti di sistema | Windows 10 o 11 (64 bit) con WebView2; macOS 11 o successivo; Linux a 64 bit con WebKitGTK 4.1 |
 | Età consigliata | per tutti (nessun contenuto sensibile, nessuna interazione tra utenti, nessun acquisto) |

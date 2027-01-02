@@ -72,4 +72,4 @@ La compilazione dell'app universale con `store/apple/build.sh` è stata provata 
 e di nuovo il 1° gennaio 2027 con la 1.5.0 (serve Rust installato con rustup: quello di Homebrew compila solo per
 l'architettura del Mac in uso). La sandbox (punto 2) è pronta dalla versione 1.2.0; dalla 1.5.0 ha anche il permesso
 di stampa (`com.apple.security.print`). Su macOS stampa e PDF AssoSoftware usano il motore di stampa di WebKit
-(macOS 11 e successivi). Mancano l'iscrizione, i certificati e la scheda in App Store Connect.
+(macOS 11 e successivi, la versione minima dell'app dalla 1.5.0). Mancano l'iscrizione, i certificati e la scheda in App Store Connect.
