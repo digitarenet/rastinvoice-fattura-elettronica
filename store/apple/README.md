@@ -59,7 +59,7 @@ locale con la sandbox attiva: serve a provare l'app come girerà dallo Store. I 
 
 ## 4. Scheda in App Store Connect
 
-- Nome, sottotitolo, descrizione e parole chiave da [`../testi.md`](../testi.md).
+- Tutti i testi, campo per campo, in [`scheda.md`](scheda.md).
 - Categoria **Economia** (Business), secondaria **Produttività**.
 - Prezzo: fascia da 2,99 €, disponibile in tutti i paesi o solo in Italia.
 - Schermate 2880×1800 o 1280×800: quelle in `docs/immagini/` vanno ridimensionate a 2880×1800.
