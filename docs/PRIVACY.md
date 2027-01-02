@@ -2,7 +2,7 @@
 
 # Informativa sulla privacy di RastInvoice
 
-Ultimo aggiornamento: 1 gennaio 2027.
+Ultimo aggiornamento: 2 gennaio 2027.
 
 RastInvoice è un programma che funziona interamente sul computer dell'utente. Questa informativa spiega
 quali dati tratta e quando si collega a Internet. Vale per tutte le versioni del programma, comprese quelle
@@ -29,7 +29,8 @@ RastInvoice si collega a Internet solo in questi casi, e solo quando li chiede l
 | Quando | Indirizzo | Cosa viene inviato |
 | --- | --- | --- |
 | Scaricamento del foglio di stile AssoSoftware (Impostazioni) | assosoftware.it | una normale richiesta di download |
-| Controllo delle nuove versioni, se attivato (Impostazioni > Aggiornamenti; solo nelle versioni non scaricate da uno store) | api.github.com | una richiesta del numero dell'ultima versione |
+| Verifica del certificatore e della revoca di firme e PEC, solo con il consenso (chiesto alla prima fattura firmata; Impostazioni > Verifica delle firme e delle PEC) | eidas.agid.gov.it e gli indirizzi delle liste di revoca indicati nei certificati (i certificatori accreditati, per esempio InfoCert, Aruba, Banca d'Italia) | una normale richiesta di download dell'elenco pubblico dei certificatori AgID e delle liste dei certificati revocati; nessun dato della fattura o del firmatario. Elenco e liste vengono salvati sul computer e riscaricati solo quando scadono |
+| Controllo delle nuove versioni, se attivato (Impostazioni > Aggiornamenti; solo nelle versioni non scaricate da uno store) | api.github.com, raw.githubusercontent.com | una richiesta del numero dell'ultima versione e, se c'è una versione nuova, del registro delle modifiche per mostrarne le novità |
 | Clic sul collegamento a digitare.net nei Credits | digitare.net | il browser apre la pagina, con parametri che indicano la provenienza da RastInvoice |
 | Clic su "Scarica la versione" (Impostazioni > Aggiornamenti) | github.com | il browser apre la pagina di download |
 | Installazione della nuova versione nelle versioni Linux scaricate da GitHub (automatica per AppImage con il controllo attivo, con il pulsante "Installa" per .deb e .rpm) | github.com | una normale richiesta di download del file con l'elenco delle versioni e del pacchetto |
