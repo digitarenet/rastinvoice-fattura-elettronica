@@ -97,6 +97,9 @@ rm -rf "$uscita" && mkdir -p "$uscita"
 cp -R "$app" "$uscita/"
 app_mas="$uscita/RastInvoice.app"
 cp "$profilo" "$app_mas/Contents/embedded.provisionprofile"
+# Il profilo scaricato dal browser ha l'attributo di quarantena, che App Store
+# Connect rifiuta (errore 91109): si tolgono gli attributi estesi da tutta l'app.
+xattr -cr "$app_mas"
 sed "s/TEAMID/$team/g" store/apple/entitlements.plist > "$uscita/entitlements.plist"
 codesign --force --timestamp --sign "$id_app" --entitlements "$uscita/entitlements.plist" "$app_mas"
 codesign --verify --strict --verbose=2 "$app_mas"
